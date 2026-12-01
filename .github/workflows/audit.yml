@@ -28,10 +28,31 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      # Informational gate (not a required check): surfaces HIGH+ advisories in
-      # production dependencies. Reads pnpm-lock.yaml — no install needed.
+      # Required check (protect-main ruleset, context "pnpm audit"): surfaces
+      # HIGH+ advisories in production dependencies — the published package's
+      # actual supply-chain surface. Reads pnpm-lock.yaml — no install needed.
       - name: Audit (production deps, HIGH+ only)
         run: pnpm audit --prod --audit-level high
+
+  node-audit-full:
+    name: pnpm audit (full, informational)
+    runs-on: ${{ vars.LINUX_RUNNER || 'beast' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      # Informational, not a required check: the --prod gate above never sees
+      # devDependencies (eslint, vitest, build tooling), so a HIGH+ advisory
+      # there — e.g. #105's cross-spawn via eslint — ships unnoticed until
+      # someone happens to run the full audit by hand. This job can't block a
+      # PR, but on the daily schedule run it still feeds `notify` below, so a
+      # newly-disclosed dev-tool CVE opens a tracked issue instead of going
+      # silent indefinitely.
+      - name: Audit (all deps, HIGH+ only)
+        run: pnpm audit --audit-level high
 
   python-audit:
     name: pip-audit
@@ -72,7 +93,7 @@ jobs:
 
   notify:
     name: Notify on state change
-    needs: [node-audit, python-audit]
+    needs: [node-audit, node-audit-full, python-audit]
     # Keeps one `ci-failure` issue open while the scheduled run is red and
     # closes it on the next green run, instead of a failure email per run.
     # Scheduled and manual runs on main only: a failed PR or push run already
