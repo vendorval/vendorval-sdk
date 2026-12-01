@@ -12,6 +12,9 @@ packages:
 # - nanoid / postcss: transitive under vite's dev pipeline; both pinned below
 #   their patched release by parent ranges, so they need an override rather
 #   than a bump. Bounded to their current major.
+# - cross-spawn: arrives as eslint>cross-spawn, pinned below its patched
+#   release (GHSA-ghv9-86vm-4v8m, Windows batch argument handling) by eslint's
+#   dependency range. Bounded to its current major.
 overrides:
   vite: "6.4.5"
   tsup>esbuild: "^0.28.1"
@@ -24,3 +27,4 @@ overrides:
   # its patched release by minimatch's range. The 5.x copy in the tree is
   # already fine; only the 1.x line needs lifting. Bounded to its major.
   "brace-expansion@<2": ">=1.1.21 <2"
+  "cross-spawn@<7.1.0": ">=7.1.0 <8"
