@@ -23,6 +23,10 @@ overrides:
   # typescript-eslint's 10.x range predates the globparts amplification fix.
   # Keep legacy minimatch 3.x consumers on their own API.
   "minimatch@>=7 <11": "11.0.1"
+  # GHSA-3924-r96c-gp9w: the same typescript-estree chain also resolves a
+  # vulnerable 11.0.9 directly (range >=11.0.6 <=11.0.9, fixed in 11.0.10).
+  # Lint tooling only, same as above.
+  "minimatch@>=11.0.6 <=11.0.9": ">=11.0.10 <12"
   # brace-expansion arrives as eslint>minimatch>brace-expansion, pinned below
   # its patched release by minimatch's range. The 5.x copy in the tree is
   # already fine; only the 1.x line needs lifting. Bounded to its major.
