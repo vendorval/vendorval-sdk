@@ -9,6 +9,7 @@
   - `entity_legal_name` is `entity.legal_name`. `entity` also has the masked `tin` and the `address`.
   - `source` is a string, such as `"ny_dmwbd"`.
   - `id`, `created_at` and `updated_at` are gone. A certification's key is `(entity_id, issuer, cert_number)`.
+- **A lookup candidate has `matched_on`,** not `matched_identifiers`, which the API never sent.
 
 ### Added
 

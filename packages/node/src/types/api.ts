@@ -186,7 +186,8 @@ export interface LookupResponse {
   candidates?: Array<{
     entity: import("./shared.js").Entity;
     score: number;
-    matched_identifiers?: string[];
+    /** What this candidate matched on, such as `["uei", "name"]`. */
+    matched_on?: string[];
   }>;
   refresh?: LookupRefresh;
   status?: LookupStatus;
