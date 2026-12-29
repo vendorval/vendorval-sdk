@@ -541,7 +541,7 @@ class Certification(TypedDict, total=False):
     # (default 60). Always False for yearly reviews and for certifications
     # without a date.
     expiring_soon: bool
-    # The certification has ended. False when no expiry date is known.
+    # The expiry date has passed, or the issuer lists the certification as expired.
     expired: bool
     # The yearly paperwork is overdue; the firm is still certified.
     review_overdue: bool

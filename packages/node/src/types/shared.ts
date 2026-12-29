@@ -700,7 +700,7 @@ export interface Certification {
    * without a date.
    */
   expiring_soon: boolean;
-  /** The certification has ended. `false` when no expiry date is known. */
+  /** The expiry date has passed, or the issuer lists the certification as expired. */
   expired: boolean;
   /** The yearly paperwork is overdue; the firm is still certified. */
   review_overdue: boolean;
