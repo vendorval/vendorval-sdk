@@ -57,14 +57,14 @@ export type CheckType =
  */
 export type CountryCode =
   | "US"
-  // United Kingdom. Supported through global checks only (`tier: "global_only"`).
-  | "GB"
+  // United Kingdom and India. Supported through global checks only (`tier: "global_only"`).
+  | "GB" | "IN"
   // EU 27
   | "AT" | "BE" | "BG" | "CY" | "CZ" | "DE" | "DK" | "EE" | "ES" | "FI"
   | "FR" | "GR" | "HR" | "HU" | "IE" | "IT" | "LT" | "LU" | "LV" | "MT"
   | "NL" | "PL" | "PT" | "RO" | "SE" | "SI" | "SK";
 
-/** Coarse grouping returned by `meta.listSupportedCountries()`. GB is `"other"`. */
+/** Coarse grouping returned by `meta.listSupportedCountries()`. GB and IN are `"other"`. */
 export type EntityRegion = "north_america" | "eu" | "other";
 
 /**

@@ -1,5 +1,11 @@
 # vendorval-sdk (Node)
 
+## Unreleased
+
+### Added
+
+- **New value:** `CountryCode` adds `IN` (India), supported through global checks only (LEI and sanctions).
+
 ## 0.11.0
 
 ### Changed (breaking)

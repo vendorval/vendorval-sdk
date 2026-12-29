@@ -75,14 +75,14 @@ CheckType = Literal[
 # list is also discoverable at runtime via `client.meta.list_supported_countries()`.
 CountryCode = Literal[
     "US",
-    # United Kingdom. Supported through global checks only (tier "global_only").
-    "GB",
+    # United Kingdom and India. Supported through global checks only (tier "global_only").
+    "GB", "IN",
     # EU 27
     "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI",
     "FR", "GR", "HR", "HU", "IE", "IT", "LT", "LU", "LV", "MT",
     "NL", "PL", "PT", "RO", "SE", "SI", "SK",
 ]
-# Coarse grouping returned by `meta.list_supported_countries()`. GB is "other".
+# Coarse grouping returned by `meta.list_supported_countries()`. GB and IN are "other".
 EntityRegion = Literal["north_america", "eu", "other"]
 # "full": at least one country-specific provider (SAM.gov, IRS, VIES, ...).
 # "global_only": supported only through global checks (LEI and sanctions).
