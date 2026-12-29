@@ -616,50 +616,110 @@ export type CertificationIssuerScope =
   | "tribal"
   | "private";
 
-export interface Certification {
-  object?: "certification";
+/** The certification program. */
+export type CertificationType =
+  | "DBE"
+  | "ACDBE"
+  | "MBE"
+  | "WBE"
+  | "SBE"
+  | "VBE"
+  | "SDVOB"
+  | "VOSB"
+  | "EDWOSB"
+  | "WOSB"
+  | "8(A)"
+  | "HUBZONE"
+  | "SDB"
+  | "ABILITY_ONE"
+  | "JOINT_VENTURE"
+  | "SMALL_BUSINESS"
+  | "OTHER";
+
+/**
+ * What `expires_at` means. `"expiry"`: the certification ends on that date.
+ * `"annual_review"`: the firm owes its yearly paperwork by then and stays
+ * certified until the certifier removes it (DBE, ACDBE and Maryland's programs).
+ */
+export type CertificationDateKind = "expiry" | "annual_review";
+
+/**
+ * Whether the state's directory marks a DBE or ACDBE firm as re-evaluated under
+ * USDOT's rule. `"unknown"`: the directory publishes no such mark.
+ */
+export type DbeReevaluation = "re_evaluated" | "not_marked" | "unknown";
+
+export interface CertificationEntityAddress {
+  line_1: string | null;
+  line_2: string | null;
+  city: string | null;
+  state: string | null;
+  postal_code: string | null;
+  country: string | null;
+}
+
+/** The certified firm, so that no second lookup is needed to show it. */
+export interface CertificationEntity {
   id: string;
+  legal_name: string | null;
+  /** Masked: `****1234`. */
+  tin: string | null;
+  address: CertificationEntityAddress | null;
+}
+
+/**
+ * A certification has no id of its own in the response. Its natural key is
+ * `(entity_id, issuer, cert_number)`.
+ */
+export interface Certification {
+  object: "certification";
   entity_id: string;
-  /**
-   * Human-readable legal name of the entity this cert is attached to.
-   * Surfaces alongside `entity_id` so callers can render the entity
-   * name without a follow-up `/v1/entities/lookup`. Nullable — the
-   * API returns null when the entity row is missing (e.g. a cert
-   * orphaned by a transactional delete).
-   */
-  entity_legal_name?: string | null;
+  entity: CertificationEntity;
   issuer: string;
   cert_number: string;
+  certification_type: CertificationType | null;
+  /** The program's name as the issuer writes it. */
+  certification_type_source: string | null;
+  /** A two-letter US state, `"FEDERAL"` or `"NATIONAL"`. */
+  certifying_state: string | null;
+  /** The certifying authority, such as `"STATE-TX"` or `"NY-NYC"`. */
+  certifying_jurisdiction: string | null;
+  /** Coarse awarding-authority scope. Filter the list with `scope`. */
+  issuer_scope: CertificationIssuerScope | null;
+  /** The issuer's own id for the firm, as `{issuer}:{value}`. */
+  certifier_vendor_id: string | null;
+  /** `"expired"` once a real expiry date has passed, whatever the issuer's list says. */
   status: CertificationStatus;
   issued_at: string | null;
   expires_at: string | null;
+  /** `null` when there is no `expires_at`. */
+  expires_at_kind: CertificationDateKind | null;
   /**
-   * Derived at read time from `expires_at` against the per-request
-   * `expiring_within_days` threshold (default 60). Always `false` on
-   * certs with `expires_at: null` (non-expiring like ISO 9001
-   * mid-cycle).
+   * The certification ends within the request's `expiring_within_days`
+   * (default 60). Always `false` for yearly reviews and for certifications
+   * without a date.
    */
   expiring_soon: boolean;
+  /** The certification has ended. `false` when no expiry date is known. */
+  expired: boolean;
+  /** The yearly paperwork is overdue; the firm is still certified. */
+  review_overdue: boolean;
+  /** `null` for every program other than DBE and ACDBE. */
+  dbe_reevaluation: DbeReevaluation | null;
+  /** When the issuer's list was last read with this certification in it. */
   retrieved_at: string;
   classifications: Classification[];
-  /**
-   * Coarse awarding-authority scope. Filter the list via `?scope=` on
-   * `CertificationsListParams`.
-   */
-  issuer_scope?: CertificationIssuerScope | null;
-  source: {
-    name: string;
-    mapping_version: string;
-    retrieved_at: string;
-  };
-  created_at?: string;
-  updated_at?: string;
+  /** The name of the source, such as `"ny_dmwbd"`. */
+  source: string;
+  /** Only on `retrieve()`. */
+  request_id?: string;
 }
 
 export interface CertificationsListResponse {
   object: "list";
+  request_id: string;
   data: Certification[];
-  total: number;
+  total_count: number;
   has_more: boolean;
   limit: number;
   offset: number;
@@ -676,12 +736,31 @@ export interface CertificationsListParams {
   tin?: string;
   uei?: string;
   duns?: string;
+  cage?: string;
   lei?: string;
   vat_id?: string;
   state_entity_id?: string;
+  diversity_cert_id?: string;
+  contractor_license_id?: string;
+  medicaid_provider_id?: string;
+  wcb_employer_number?: string;
   npi?: string;
+  /**
+   * Company name, matched loosely; the best-matching companies come first.
+   * Ignored when `entity_id` or an identifier is given.
+   */
+  name?: string;
   issuer?: string;
   status?: CertificationStatus;
+  category?: ClassificationCategory;
+  /** One program or several (OR). */
+  certification_type?: CertificationType | CertificationType[];
+  /** Two-letter US state of the firm's address, not of the certifier. */
+  entity_state?: string;
+  /** Who certified: two-letter US states, `"FEDERAL"` or `"NATIONAL"`; one or several (OR). */
+  certifying_state?: string | string[];
+  /** The certifying authority, such as `"STATE-TX"` or `"NY-NYC"`; one or several (OR). */
+  certifying_jurisdiction?: string | string[];
   /**
    * Coarse awarding-authority scope filter. Pass a single value (e.g.
    * `'federal'`) or an array — the SDK joins the array with `,` for the
@@ -689,7 +768,7 @@ export interface CertificationsListParams {
    * enum; unknown values 400 at the API.
    */
   scope?: CertificationIssuerScope | CertificationIssuerScope[];
-  /** 1–365. Restricts to certs whose `expires_at` is within N days. */
+  /** 1–365. Restricts to certs that expire within N days. Yearly reviews don't count. */
   expiring_within_days?: number;
   /** Default 50, max 200. */
   limit?: number;

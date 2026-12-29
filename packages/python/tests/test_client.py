@@ -116,25 +116,28 @@ def test_certifications_list_forwards_filters() -> None:
                 "data": [
                     {
                         "object": "certification",
-                        "id": "cert_01",
                         "entity_id": "ent_01",
-                        "entity_legal_name": "Acme Federal LLC",
+                        "entity": {
+                            "id": "ent_01",
+                            "legal_name": "Acme Federal LLC",
+                            "tin": "****6789",
+                            "address": None,
+                        },
                         "issuer": "NY-DMWBD",
                         "cert_number": "NY-MWBE-1001",
                         "status": "active",
                         "issued_at": "2024-01-15",
                         "expires_at": "2027-01-15",
+                        "expires_at_kind": "expiry",
+                        "expired": False,
+                        "review_overdue": False,
                         "expiring_soon": False,
                         "retrieved_at": "2026-05-11T08:00:00Z",
                         "classifications": [],
-                        "source": {
-                            "name": "ny_dmwbd",
-                            "mapping_version": "ny_dmwbd_v1",
-                            "retrieved_at": "2026-05-11T08:00:00Z",
-                        },
+                        "source": "ny_dmwbd",
                     }
                 ],
-                "total": 1,
+                "total_count": 1,
                 "has_more": False,
                 "limit": 50,
                 "offset": 0,
@@ -148,6 +151,10 @@ def test_certifications_list_forwards_filters() -> None:
             status="active",
             expiring_within_days=30,
             limit=25,
+            name="Acme",
+            certification_type=["MBE", "WBE"],
+            certifying_state="NY",
+            certifying_jurisdiction=["NY", "NY-NYC"],
         )
 
     request = route.calls.last.request
@@ -156,16 +163,20 @@ def test_certifications_list_forwards_filters() -> None:
     assert request.url.params["status"] == "active"
     assert request.url.params["expiring_within_days"] == "30"
     assert request.url.params["limit"] == "25"
+    assert request.url.params["name"] == "Acme"
+    assert request.url.params["certification_type"] == "MBE,WBE"
+    assert request.url.params["certifying_state"] == "NY"
+    assert request.url.params["certifying_jurisdiction"] == "NY,NY-NYC"
 
     # The list endpoint returns the full envelope verbatim via the
     # Response wrapper. Pagination metadata + the row array live at
     # the top level — index keys directly on the Response.
-    assert result["total"] == 1
+    assert result["total_count"] == 1
     assert result["has_more"] is False
     rows = result["data"]
     assert len(rows) == 1
     assert rows[0]["issuer"] == "NY-DMWBD"
-    assert rows[0]["entity_legal_name"] == "Acme Federal LLC"
+    assert rows[0]["entity"]["legal_name"] == "Acme Federal LLC"
 
 
 @respx.mock
@@ -175,7 +186,6 @@ def test_certifications_retrieve_by_id() -> None:
             200,
             json={
                 "object": "certification",
-                "id": "cert_01",
                 "entity_id": "ent_01",
                 "issuer": "NMSDC",
                 "cert_number": "NMSDC-12345",
@@ -185,11 +195,7 @@ def test_certifications_retrieve_by_id() -> None:
                 "expiring_soon": True,
                 "retrieved_at": "2026-05-11T08:00:00Z",
                 "classifications": [],
-                "source": {
-                    "name": "nmsdc",
-                    "mapping_version": "nmsdc_v1",
-                    "retrieved_at": "2026-05-11T08:00:00Z",
-                },
+                "source": "nmsdc",
             },
             headers={"x-request-id": "req_cert"},
         )
@@ -200,7 +206,8 @@ def test_certifications_retrieve_by_id() -> None:
     assert route.called
     # Retrieve returns a single Certification verbatim — access fields
     # via attribute (__getattr__) or item lookup.
-    assert result.id == "cert_01"
+    assert result.cert_number == "NMSDC-12345"
+    assert result.source == "nmsdc"
     assert result.expiring_soon is True
     assert result["status"] == "active"
     assert result.request_id == "req_cert"

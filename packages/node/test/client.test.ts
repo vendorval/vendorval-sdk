@@ -169,26 +169,48 @@ describe("CertificationsResource", () => {
       new Response(
         JSON.stringify({
           object: "list",
+          request_id: "req_certs_1",
           data: [
             {
               object: "certification",
-              id: "cert_01",
               entity_id: "ent_01",
-              entity_legal_name: "Acme Federal LLC",
+              entity: {
+                id: "ent_01",
+                legal_name: "Acme Federal LLC",
+                tin: "****6789",
+                address: {
+                  line_1: "100 Main St",
+                  line_2: null,
+                  city: "Albany",
+                  state: "NY",
+                  postal_code: "12207",
+                  country: "US",
+                },
+              },
               issuer: "NY-DMWBD",
               cert_number: "NY-MWBE-1001",
+              certification_type: "MBE",
+              certification_type_source: "MBE",
+              certifying_state: "NY",
+              certifying_jurisdiction: "NY",
+              issuer_scope: "state",
+              certifier_vendor_id: null,
               status: "active",
               issued_at: "2024-01-15",
               expires_at: "2027-01-15",
+              expires_at_kind: "expiry",
               expiring_soon: false,
+              expired: false,
+              review_overdue: false,
+              dbe_reevaluation: null,
               retrieved_at: "2026-05-11T08:00:00Z",
               classifications: [
                 { category: "minority_owned", ethnic_subcategory: "african_american", raw_label: "BAA" },
               ],
-              source: { name: "ny_dmwbd", mapping_version: "ny_dmwbd_v1", retrieved_at: "2026-05-11T08:00:00Z" },
+              source: "ny_dmwbd",
             },
           ],
-          total: 1,
+          total_count: 1,
           has_more: false,
           limit: 50,
           offset: 0,
@@ -208,6 +230,10 @@ describe("CertificationsResource", () => {
       status: "active",
       expiring_within_days: 30,
       limit: 25,
+      name: "Acme",
+      certification_type: ["MBE", "WBE"],
+      certifying_state: "NY",
+      certifying_jurisdiction: ["NY", "NY-NYC"],
     });
 
     const [url] = fetchMock.mock.calls[0]!;
@@ -217,14 +243,20 @@ describe("CertificationsResource", () => {
     expect(parsed.searchParams.get("status")).toBe("active");
     expect(parsed.searchParams.get("expiring_within_days")).toBe("30");
     expect(parsed.searchParams.get("limit")).toBe("25");
+    expect(parsed.searchParams.get("name")).toBe("Acme");
+    expect(parsed.searchParams.get("certification_type")).toBe("MBE,WBE");
+    expect(parsed.searchParams.get("certifying_state")).toBe("NY");
+    expect(parsed.searchParams.get("certifying_jurisdiction")).toBe("NY,NY-NYC");
 
     expect(page.data).toHaveLength(1);
     expect(page.data[0]!.issuer).toBe("NY-DMWBD");
-    expect(page.data[0]!.entity_legal_name).toBe("Acme Federal LLC");
+    expect(page.data[0]!.entity.legal_name).toBe("Acme Federal LLC");
+    expect(page.data[0]!.source).toBe("ny_dmwbd");
+    expect(page.data[0]!.expires_at_kind).toBe("expiry");
     expect(page.data[0]!.classifications[0]!.category).toBe("minority_owned");
     // Pagination metadata surfaces on the Page so callers don't re-query
     // for the count.
-    expect(page.total).toBe(1);
+    expect(page.total_count).toBe(1);
     expect(page.has_more).toBe(false);
     expect(page.limit).toBe(50);
     expect(page.offset).toBe(0);
@@ -235,17 +267,21 @@ describe("CertificationsResource", () => {
       new Response(
         JSON.stringify({
           object: "certification",
-          id: "cert_01",
+          request_id: "req_cert_1",
           entity_id: "ent_01",
-          issuer: "NMSDC",
-          cert_number: "NMSDC-12345",
+          issuer: "MD-MDOT",
+          cert_number: "MD-MDOT-12345",
+          certification_type: "DBE",
           status: "active",
-          issued_at: "2024-08-01",
           expires_at: "2026-08-01",
-          expiring_soon: true,
-          retrieved_at: "2026-05-11T08:00:00Z",
+          expires_at_kind: "annual_review",
+          expiring_soon: false,
+          expired: false,
+          review_overdue: true,
+          dbe_reevaluation: "re_evaluated",
+          retrieved_at: "2026-09-11T08:00:00Z",
           classifications: [],
-          source: { name: "nmsdc", mapping_version: "nmsdc_v1", retrieved_at: "2026-05-11T08:00:00Z" },
+          source: "md_mdot",
         }),
         { status: 200, headers: { "content-type": "application/json", "x-request-id": "req_cert_1" } },
       ),
@@ -258,8 +294,11 @@ describe("CertificationsResource", () => {
 
     const cert = await client.certifications.retrieve("cert_01");
 
-    expect(cert.id).toBe("cert_01");
-    expect(cert.expiring_soon).toBe(true);
+    // A yearly review that is overdue doesn't end the certification.
+    expect(cert.status).toBe("active");
+    expect(cert.expired).toBe(false);
+    expect(cert.review_overdue).toBe(true);
+    expect(cert.dbe_reevaluation).toBe("re_evaluated");
     expect(cert.classifications).toEqual([]);
     expect(cert._requestId).toBe("req_cert_1");
   });

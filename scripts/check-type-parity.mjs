@@ -64,7 +64,6 @@ const ALLOWED_TS_ONLY = new Set([
 // Types that intentionally exist only in the Python SDK. Each entry needs a reason.
 const ALLOWED_PY_ONLY = new Set([
   'CountryErrorDetails', // Node exports this from errors.ts, outside types/
-  'CertificationSource', // Node inlines the certification `source` object
   'BankScheme', // Node inlines "iban" | "us_ach" on the response type
 ])
 
