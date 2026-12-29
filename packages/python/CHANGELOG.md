@@ -1,6 +1,6 @@
 # vendorval-sdk (Python)
 
-## Unreleased
+## 0.12.0
 
 ### Changed (breaking)
 

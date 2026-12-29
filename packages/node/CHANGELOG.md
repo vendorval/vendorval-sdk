@@ -1,6 +1,6 @@
 # vendorval-sdk (Node)
 
-## Unreleased
+## 0.12.0
 
 ### Changed (breaking)
 

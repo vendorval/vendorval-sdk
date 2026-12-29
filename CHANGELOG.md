@@ -5,6 +5,10 @@ This file is an aggregate index. Per-package changelogs live alongside each pack
 - [`packages/node/CHANGELOG.md`](./packages/node/CHANGELOG.md)
 - [`packages/python/CHANGELOG.md`](./packages/python/CHANGELOG.md)
 
+## 2026-12-29
+
+- **Certification types that match the API** (Node 0.12.0 + Python 0.12.0). Breaking for typed code: `total` is `total_count`, `entity_legal_name` is `entity.legal_name`, `source` is a string, and `id`, `created_at` and `updated_at` are gone, because the API never sent the old names. Adds the certification type, the certifying state and jurisdiction, `expired`, `expires_at_kind`, `review_overdue` and `dbe_reevaluation`, and the filters that `GET /v1/certifications` accepts. `CountryCode` gains `IN`. See each package's changelog.
+
 ## 2026-11-05
 
 - **Credential and transport handling** (Node 0.11.0 + Python 0.11.0). Breaking. Constructors now reject plain HTTP for non-loopback hosts unless a trusted private network explicitly opts out with `allowInsecureBaseUrl` / `allow_insecure_base_url`. Keys containing embedded control characters are rejected at construction, and Node's `client.options.apiKey` is no longer enumerable. See each package's changelog for migration details.
