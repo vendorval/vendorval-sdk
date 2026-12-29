@@ -80,7 +80,8 @@ export class VerificationsResource {
 
   /**
    * Submit and poll until the verification reaches a terminal status, the
-   * timeout elapses, or the signal aborts.
+   * timeout elapses, or the signal aborts. An answer without a stored
+   * verification is final, so it is returned at once.
    */
   async createAndWait(
     request: VerifyRequest,
@@ -109,7 +110,8 @@ export class VerificationsResource {
       signal: options.signal,
       timeout: remaining(),
     });
-    if (initial.verification.status && TERMINAL_STATUSES.has(initial.verification.status)) {
+    // Without a stored verification, the checks have already run.
+    if (!initial.verification || TERMINAL_STATUSES.has(initial.verification.status)) {
       return initial;
     }
 

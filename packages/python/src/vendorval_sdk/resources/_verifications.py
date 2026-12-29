@@ -37,7 +37,7 @@ def _serialize_identifiers(
 
 def _build_verify_body(
     *,
-    identifiers: VerifyIdentifiers,
+    identifiers: VerifyIdentifiers | None,
     checks: list[str],
     legal_name: str | None,
     entity_type: str | None,
@@ -47,10 +47,9 @@ def _build_verify_body(
     verify_via: str | None,
     options: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
-    body: dict[str, Any] = {
-        "identifiers": _serialize_identifiers(identifiers),
-        "checks": list(checks),
-    }
+    body: dict[str, Any] = {"checks": list(checks)}
+    if identifiers is not None:
+        body["identifiers"] = _serialize_identifiers(identifiers)
     if legal_name is not None:
         body["legal_name"] = legal_name
     if entity_type is not None:
@@ -76,7 +75,7 @@ class VerificationsResource:
     def create(
         self,
         *,
-        identifiers: VerifyIdentifiers,
+        identifiers: VerifyIdentifiers | None = None,
         checks: list[str],
         legal_name: str | None = None,
         entity_type: str | None = None,
@@ -130,7 +129,7 @@ class VerificationsResource:
     def create_and_wait(
         self,
         *,
-        identifiers: VerifyIdentifiers,
+        identifiers: VerifyIdentifiers | None = None,
         checks: builtins.list[str],
         legal_name: str | None = None,
         entity_type: str | None = None,
@@ -158,7 +157,8 @@ class VerificationsResource:
             options=options,
         )
         verification = bundle.verification
-        if verification.get("status") in _TERMINAL:
+        # Without a stored verification, the checks have already run.
+        if "id" not in verification or verification.get("status") in _TERMINAL:
             return bundle
 
         deadline = time.monotonic() + timeout
@@ -186,7 +186,7 @@ class AsyncVerificationsResource:
     async def create(
         self,
         *,
-        identifiers: VerifyIdentifiers,
+        identifiers: VerifyIdentifiers | None = None,
         checks: list[str],
         legal_name: str | None = None,
         entity_type: str | None = None,
@@ -240,7 +240,7 @@ class AsyncVerificationsResource:
     async def create_and_wait(
         self,
         *,
-        identifiers: VerifyIdentifiers,
+        identifiers: VerifyIdentifiers | None = None,
         checks: builtins.list[str],
         legal_name: str | None = None,
         entity_type: str | None = None,
@@ -268,7 +268,8 @@ class AsyncVerificationsResource:
             options=options,
         )
         verification = bundle.verification
-        if verification.get("status") in _TERMINAL:
+        # Without a stored verification, the checks have already run.
+        if "id" not in verification or verification.get("status") in _TERMINAL:
             return bundle
 
         loop = asyncio.get_running_loop()

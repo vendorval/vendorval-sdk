@@ -1,5 +1,20 @@
 # vendorval-sdk (Node)
 
+## 0.13.0
+
+### Changed (breaking)
+
+- **`VerificationBundle` now covers an answer without a vendor.** When no vendor on file matches and none is added, the API returns `entity: null` with the results in `checks`, and there is no `verification`. The type is a union of `StoredVerificationBundle` and `UnstoredVerificationBundle`. Test `bundle.verification` before you read it; when it is missing, read `bundle.checks`.
+
+### Added
+
+- **New check:** `CheckType` adds `restricted_party_screening`. It compares a company's name with U.S. export control, arms export, limited Treasury sanctions and Chinese military company lists. On its own it needs only `legal_name`, so `identifiers` is now optional in `VerifyRequest`.
+- **New types:** `StoredVerificationBundle`, `UnstoredVerificationBundle` and `UnstoredCheckResult`.
+
+### Fixed
+
+- **`verifications.createAndWait()` no longer throws a `TypeError` when the answer has no stored verification.** Its checks have already run, so it returns the answer at once.
+
 ## 0.12.0
 
 ### Changed (breaking)

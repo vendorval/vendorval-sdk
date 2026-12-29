@@ -129,6 +129,7 @@ const CASES: Case[] = [
         checks: [],
         verify_via: "fara_only",
       });
+      await c.verifications.create({ legal_name: "Example Drone Company", checks: ["restricted_party_screening"] });
     },
   },
   {
@@ -311,6 +312,7 @@ describe("SDK enums list exactly the values the API declares", () => {
         "vat_validation",
         "lei_validation",
         "sanctions_screening",
+        "restricted_party_screening",
         "usps_address",
         "regulatory_disclosure_check",
         "small_business_certification",

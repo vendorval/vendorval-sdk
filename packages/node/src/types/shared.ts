@@ -43,6 +43,10 @@ export type CheckType =
   | "vat_validation"
   | "lei_validation"
   | "sanctions_screening"
+  // Compares the name with U.S. lists of parties to be careful with: export
+  // control, arms export, limited Treasury sanctions and Chinese military
+  // companies (Section 1260H). Needs only `legal_name`.
+  | "restricted_party_screening"
   | "usps_address"
   // Reads the entity's public regulatory filings (FARA today). Used by
   // `verify_via: "fara_only"`; makes no external call.
@@ -410,11 +414,44 @@ export interface Verification {
   results: VerificationResult[];
 }
 
-export interface VerificationBundle {
+/** The answer of a check that isn't stored, because it goes with no vendor on file. */
+export interface UnstoredCheckResult {
+  check_type: CheckType;
+  status: CheckStatus;
+  confidence: number | null;
+  explanation?: string | null;
+  provider_name: string;
+  origin?: string | null;
+}
+
+/** The answer about a vendor on file, with the stored verification. */
+export interface StoredVerificationBundle {
   object: "verification_bundle";
+  livemode?: boolean;
   entity: Entity;
+  /** True when this request added the vendor. */
+  entity_created?: boolean;
   verification: Verification;
 }
+
+/**
+ * The answer when no vendor on file matches and none was added. Its checks
+ * have run, and `checks` has their results. There is no verification to fetch
+ * or poll.
+ */
+export interface UnstoredVerificationBundle {
+  object: "verification_bundle";
+  livemode?: boolean;
+  entity: null;
+  entity_created: false;
+  /** Why no vendor was added, such as `not_authoritatively_confirmed`. */
+  not_created_reason: string;
+  checks: UnstoredCheckResult[];
+  verification?: undefined;
+}
+
+/** Test `verification` (or `entity`) to know which of the two it is. */
+export type VerificationBundle = StoredVerificationBundle | UnstoredVerificationBundle;
 
 export interface UsageSummary {
   org_id: string;

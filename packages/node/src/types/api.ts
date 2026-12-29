@@ -324,7 +324,8 @@ export type VerifyIdentifiers = VerifyIdentifierObject | IdentifierInput[];
 export type VerifyVia = "providers" | "fara_only";
 
 export interface VerifyRequest {
-  identifiers: VerifyIdentifiers;
+  /** Required, unless `restricted_party_screening` is the only check. */
+  identifiers?: VerifyIdentifiers;
   legal_name?: string;
   entity_type?: EntityType;
   country?: string;

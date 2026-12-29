@@ -358,7 +358,7 @@
         "tags": [
           "Entities"
         ],
-        "description": "Read-only. Accepts a flat identifier object. Exact mode returns the strongest single match; fuzzy mode returns ranked candidates with confidence scores. Never creates entities. Set options.sam_refresh to control live SAM.gov fetching (auto | force | never). Country is resolved automatically from the strongest identifier (vat_id prefix, US-only ids imply US, …) or from the org default. `country` may be supplied explicitly to bypass inference, but it must agree with any country implied by an identifier — a conflict returns `country_mismatch` (422), it is not a silent override. The response carries a top-level `livemode` boolean; with a sandbox test key (`livemode: false`; a `vv_test_` key created after the sandbox launched, older test keys behave as live keys) the lookup reads existing data only: no live SAM.gov refresh and no hot pull, and it needs an org with an active subscription (`403 not_available_in_sandbox` otherwise).",
+        "description": "Read-only. Accepts a flat identifier object. Exact mode returns the strongest single match; fuzzy mode returns ranked candidates with confidence scores. Never creates entities. `matched_identifiers` says, for each identifier that matched, whether an authoritative source confirmed it for this entity (`verified`) and which source it came from (`source`). Set options.sam_refresh to control live SAM.gov fetching (auto | force | never). Country is resolved automatically from the strongest identifier (vat_id prefix, US-only ids imply US, …) or from the org default. `country` may be supplied explicitly to bypass inference, but it must agree with any country implied by an identifier — a conflict returns `country_mismatch` (422), it is not a silent override. The response carries a top-level `livemode` boolean; with a sandbox test key (`livemode: false`; a `vv_test_` key created after the sandbox launched, older test keys behave as live keys) the lookup reads existing data only: no live SAM.gov refresh and no hot pull, and it needs an org with an active subscription (`403 not_available_in_sandbox` otherwise). Metered: each call by an API key counts as one billable call; lookups from the dashboard are free.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1313,7 +1313,8 @@
                         "sanctions_screening",
                         "usps_address",
                         "regulatory_disclosure_check",
-                        "small_business_certification"
+                        "small_business_certification",
+                        "restricted_party_screening"
                       ]
                     }
                   },
@@ -1389,7 +1390,7 @@
         "tags": [
           "Verifications"
         ],
-        "description": "Convenience endpoint: looks up an entity by the supplied identifiers, runs the requested checks, and — when no entity matched — auto-creates the canonical entity if an identity-confirming authoritative check (tin_match / sam_registration / lei_validation) returns a definitive `pass`. If no such pass occurs the response carries the check results with `entity: null` and `entity_created: false` (no canonical entity is created). A created entity keeps only the identifiers a passing check confirmed, and `uei_validation` alone can run for an unmatched request and return 200, but creates nothing because it confirms no name. Identifiers sent with a request are used for its checks and are not added to an existing entity. `options.create_if_not_found` is no longer required and is honored only for operator keys; for every other caller it behaves like the default, except that an unmatched request with no identity-confirming check returns its check results rather than a 404. **Synchronous by default** — the response carries fully-resolved per-check statuses. Pass `options: { sync: false }` to queue the verification asynchronously and poll `GET /v1/verifications/:id`. Accepts `identifiers` either as an object keyed by type (recommended, e.g. `{ \"uei\": \"...\" }`) or as a legacy array of `{ type, value }` pairs. Every response carries a top-level `livemode` boolean: requests made with a sandbox test key (a `vv_test_` key created after the sandbox launched; older test keys behave as live keys) run in the sandbox (`livemode: false`), where every check is answered by a deterministic simulated provider, no live source is called, and no entity is created or updated.",
+        "description": "Convenience endpoint: looks up an entity by the supplied identifiers, runs the requested checks, and — when no entity matched — auto-creates the canonical entity if an identity-confirming authoritative check (sam_registration / lei_validation) returns a definitive `pass`. `sam_registration`, `uei_validation` and `sam_exclusion` with a UEI do the same whenever SAM.gov names the vendor, whatever the check says about it: the entity is stored with the name, type, country and address that SAM.gov has, and `legal_name` is not needed when only SAM.gov is asked. Otherwise the response carries the check results with `entity: null` and `entity_created: false` (no canonical entity is created). A `tin_match` pass never creates an entity and never adds a TIN to one: entities are shared by every customer, and an IRS match is confidential. Your organization gets the result, and `not_created_reason` is `tin_match_confidential`. A created entity keeps only the identifiers a source confirmed. Identifiers sent with a request are used for its checks and are not added to an existing entity. `restricted_party_screening` compares names only: requested on its own, it needs only a `legal_name` and takes any country. The result is stored on an entity when an identifier in the request matches one; otherwise it is only returned. `options.create_if_not_found` is no longer required and is honored only for operator keys; for every other caller it behaves like the default, except that an unmatched request with no identity-confirming check returns its check results rather than a 404. **Synchronous by default** — the response carries fully-resolved per-check statuses. Pass `options: { sync: false }` to queue the verification asynchronously and poll `GET /v1/verifications/:id`. Accepts `identifiers` either as an object keyed by type (recommended, e.g. `{ \"uei\": \"...\" }`) or as a legacy array of `{ type, value }` pairs. Every response carries a top-level `livemode` boolean: requests made with a sandbox test key (a `vv_test_` key created after the sandbox launched; older test keys behave as live keys) run in the sandbox (`livemode: false`), where every check is answered by a deterministic simulated provider, no live source is called, and no entity is created or updated.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1481,7 +1482,6 @@
                         "additionalProperties": false
                       },
                       {
-                        "minItems": 1,
                         "maxItems": 20,
                         "type": "array",
                         "items": {
@@ -1589,7 +1589,8 @@
                         "sanctions_screening",
                         "usps_address",
                         "regulatory_disclosure_check",
-                        "small_business_certification"
+                        "small_business_certification",
+                        "restricted_party_screening"
                       ]
                     }
                   },
@@ -1637,10 +1638,7 @@
                       }
                     }
                   }
-                },
-                "required": [
-                  "identifiers"
-                ]
+                }
               }
             }
           }
@@ -1697,7 +1695,8 @@
                               "sanctions_screening",
                               "usps_address",
                               "regulatory_disclosure_check",
-                              "small_business_certification"
+                              "small_business_certification",
+                              "restricted_party_screening"
                             ]
                           }
                         }
@@ -1798,7 +1797,8 @@
                         "sanctions_screening",
                         "usps_address",
                         "regulatory_disclosure_check",
-                        "small_business_certification"
+                        "small_business_certification",
+                        "restricted_party_screening"
                       ]
                     }
                   },
@@ -1918,6 +1918,411 @@
         "summary": "List change events for a monitor",
         "tags": [
           "Monitors"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/v1/suppliers": {
+      "get": {
+        "summary": "List your suppliers",
+        "tags": [
+          "Suppliers"
+        ],
+        "description": "Your own supplier list, by name. `match` is the company in our records behind a supplier: the one with its ID, or the one you picked. It is null when we hold no company with that ID. `location` puts a US supplier on a map, in the middle of its ZIP code area or city: from the address on your list, or else from the company in our records (`basis`). `counts` covers the whole list, or what `q` found. Free.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "description": "Searches the name, ID, supplier number and city."
+          },
+          {
+            "schema": {
+              "type": "boolean"
+            },
+            "in": "query",
+            "name": "matched",
+            "required": false,
+            "description": "Only suppliers with (or without) a company in our records."
+          },
+          {
+            "schema": {
+              "type": "boolean"
+            },
+            "in": "query",
+            "name": "critical",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": 0,
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "query",
+            "name": "offset",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      },
+      "post": {
+        "summary": "Add a supplier to your list",
+        "tags": [
+          "Suppliers"
+        ],
+        "description": "Private to your organization. Answers 409 `supplier_already_listed` when a supplier with this ID or supplier number is on the list. Free.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300,
+                    "description": "What you call this supplier."
+                  },
+                  "identifier": {
+                    "description": "One public ID. We use it to find the company in our records.",
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "uei",
+                          "cage",
+                          "lei",
+                          "duns"
+                        ]
+                      },
+                      "value": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "supplier_number": {
+                    "description": "Your own number for this supplier. Unique in your list.",
+                    "nullable": true,
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "address": {
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "line_1": {
+                        "nullable": true,
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                      },
+                      "line_2": {
+                        "nullable": true,
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                      },
+                      "city": {
+                        "nullable": true,
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "state": {
+                        "nullable": true,
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "postal_code": {
+                        "nullable": true,
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 20
+                      },
+                      "country": {
+                        "nullable": true,
+                        "type": "string",
+                        "pattern": "^[A-Za-z]{2}$"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "critical": {
+                    "description": "Marks a supplier you depend on. Defaults to false.",
+                    "type": "boolean"
+                  },
+                  "entity_id": {
+                    "description": "A company you picked by hand (`ent_…`). It wins over the one found from the ID.",
+                    "nullable": true,
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/v1/suppliers/bulk": {
+      "post": {
+        "summary": "Add or update many suppliers at once",
+        "tags": [
+          "Suppliers"
+        ],
+        "description": "Up to 500 rows. Each row gets its own result: `created`, `updated`, `already_listed` or `invalid`. A row is taken for a supplier on your list when the ID or supplier number is the same, or when the name is and nothing tells the two apart. Such a supplier is left as it is, unless `update_listed` is true. So the same rows can be sent again. Free.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "suppliers": {
+                    "minItems": 1,
+                    "maxItems": 500,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    },
+                    "description": "Each row has the fields of `POST /v1/suppliers`."
+                  },
+                  "update_listed": {
+                    "default": false,
+                    "description": "What to do with a row whose supplier is on your list already: leave the supplier as it is (false), or change the fields the row has (true). Use true to keep the list in step with your ERP.",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "suppliers"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/v1/suppliers/{id}": {
+      "get": {
+        "summary": "Get a supplier by ID",
+        "tags": [
+          "Suppliers"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Change a supplier",
+        "tags": [
+          "Suppliers"
+        ],
+        "description": "Only the fields you send change. `null` clears a field, and `address` is replaced as a whole.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300,
+                    "description": "What you call this supplier."
+                  },
+                  "identifier": {
+                    "description": "One public ID. We use it to find the company in our records.",
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "uei",
+                          "cage",
+                          "lei",
+                          "duns"
+                        ]
+                      },
+                      "value": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "supplier_number": {
+                    "description": "Your own number for this supplier. Unique in your list.",
+                    "nullable": true,
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "address": {
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "line_1": {
+                        "nullable": true,
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                      },
+                      "line_2": {
+                        "nullable": true,
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                      },
+                      "city": {
+                        "nullable": true,
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "state": {
+                        "nullable": true,
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "postal_code": {
+                        "nullable": true,
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 20
+                      },
+                      "country": {
+                        "nullable": true,
+                        "type": "string",
+                        "pattern": "^[A-Za-z]{2}$"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "critical": {
+                    "description": "Marks a supplier you depend on. Defaults to false.",
+                    "type": "boolean"
+                  },
+                  "entity_id": {
+                    "description": "A company you picked by hand (`ent_…`). It wins over the one found from the ID.",
+                    "nullable": true,
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove a supplier from your list",
+        "tags": [
+          "Suppliers"
         ],
         "parameters": [
           {
@@ -2166,7 +2571,9 @@
                   "CT",
                   "DC",
                   "FEDERAL",
+                  "IL",
                   "KY",
+                  "MA",
                   "MD",
                   "MI",
                   "NATIONAL",
@@ -2174,6 +2581,7 @@
                   "NJ",
                   "NY",
                   "OH",
+                  "OK",
                   "OR",
                   "PA",
                   "SC",
@@ -2199,16 +2607,20 @@
                   "FEDERAL",
                   "NATIONAL",
                   "NY",
+                  "NY-NYC",
                   "STATE-CA",
                   "STATE-CT",
                   "STATE-DC",
+                  "STATE-IL",
                   "STATE-KY",
+                  "STATE-MA",
                   "STATE-MD",
                   "STATE-MI",
                   "STATE-NC",
                   "STATE-NJ",
                   "STATE-NY",
                   "STATE-OH",
+                  "STATE-OK",
                   "STATE-OR",
                   "STATE-PA",
                   "STATE-SC",
@@ -3290,6 +3702,10 @@
     {
       "name": "Monitors",
       "description": "Re-run checks on a cadence and receive change webhooks"
+    },
+    {
+      "name": "Suppliers",
+      "description": "Your own supplier list, matched to the companies in our records"
     },
     {
       "name": "Jobs",
