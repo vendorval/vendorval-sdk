@@ -7,7 +7,7 @@ TypedDicts for editor support without committing to strict shapes.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, Literal, TypedDict
+from typing import Any, Literal, NotRequired, TypedDict
 
 # Identifier types the API stores and accepts in the `{type, value}` form
 # (`entities.create`, the list form of `verifications.create`) and reports in
@@ -62,6 +62,10 @@ CheckType = Literal[
     "vat_validation",
     "lei_validation",
     "sanctions_screening",
+    # Compares the name with U.S. lists of parties to be careful with: export
+    # control, arms export, limited Treasury sanctions and Chinese military
+    # companies (Section 1260H). Needs only `legal_name`.
+    "restricted_party_screening",
     "usps_address",
     # Reads the entity's public regulatory filings (FARA today). Used by
     # `verify_via="fara_only"`; makes no external call.
@@ -398,10 +402,45 @@ class Verification(TypedDict, total=False):
     results: list[VerificationResult]
 
 
-class VerificationBundle(TypedDict):
+class UnstoredCheckResult(TypedDict, total=False):
+    """The answer of a check that isn't stored, because it goes with no vendor on file."""
+
+    check_type: CheckType
+    status: CheckStatus
+    confidence: float | None
+    explanation: str | None
+    provider_name: str
+    origin: str | None
+
+
+class StoredVerificationBundle(TypedDict):
+    """The answer about a vendor on file, with the stored verification."""
+
     object: Literal["verification_bundle"]
+    livemode: NotRequired[bool]
     entity: Entity
+    # True when this request added the vendor.
+    entity_created: NotRequired[bool]
     verification: Verification
+
+
+class UnstoredVerificationBundle(TypedDict):
+    """The answer when no vendor on file matches and none was added.
+
+    Its checks have run, and `checks` has their results. There is no
+    verification to fetch or poll.
+    """
+
+    object: Literal["verification_bundle"]
+    livemode: NotRequired[bool]
+    entity: None
+    entity_created: Literal[False]
+    # Why no vendor was added, such as "not_authoritatively_confirmed".
+    not_created_reason: str
+    checks: list[UnstoredCheckResult]
+
+
+VerificationBundle = StoredVerificationBundle | UnstoredVerificationBundle
 
 
 # ─── Certifications ──────────────────────────────────────────────────────

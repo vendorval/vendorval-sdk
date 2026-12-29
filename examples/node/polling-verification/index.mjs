@@ -20,4 +20,4 @@ const bundle = await client.verifications.createAndWait(
   { timeout: 60_000 },
 );
 
-console.log(`status=${bundle.verification.status} result=${bundle.verification.overall_result ?? "n/a"}`);
+console.log(`status=${bundle.verification?.status ?? "not stored"} result=${bundle.verification?.overall_result ?? "n/a"}`);

@@ -38,7 +38,7 @@ const verified = await client.verifications.createAndWait({
   mode: "cached",
 });
 
-console.log(verified.verification.overall_result);
+console.log(verified.verification?.overall_result);
 ```
 
 The constructor reads `VENDORVAL_API_KEY` and `VENDORVAL_BASE_URL` from `process.env` if you don't pass them. Whitespace around the key is ignored. The base URL must use `https://`, except for localhost; for a trusted private network, pass `allowInsecureBaseUrl: true`.
