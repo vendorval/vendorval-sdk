@@ -18,7 +18,7 @@ export class CertificationsResource {
   /**
    * List certifications for the calling org. Filters narrow the result
    * set on the server. Returns the full list envelope verbatim so
-   * callers see pagination metadata (`total`, `has_more`, `limit`,
+   * callers see pagination metadata (`total_count`, `has_more`, `limit`,
    * `offset`) without re-querying for the count.
    *
    * Async iteration helper:
@@ -38,17 +38,36 @@ export class CertificationsResource {
     if (params.tin !== undefined) query.tin = params.tin;
     if (params.uei !== undefined) query.uei = params.uei;
     if (params.duns !== undefined) query.duns = params.duns;
+    if (params.cage !== undefined) query.cage = params.cage;
     if (params.lei !== undefined) query.lei = params.lei;
     if (params.vat_id !== undefined) query.vat_id = params.vat_id;
     if (params.state_entity_id !== undefined) query.state_entity_id = params.state_entity_id;
+    if (params.diversity_cert_id !== undefined) query.diversity_cert_id = params.diversity_cert_id;
+    if (params.contractor_license_id !== undefined) {
+      query.contractor_license_id = params.contractor_license_id;
+    }
+    if (params.medicaid_provider_id !== undefined) {
+      query.medicaid_provider_id = params.medicaid_provider_id;
+    }
+    if (params.wcb_employer_number !== undefined) {
+      query.wcb_employer_number = params.wcb_employer_number;
+    }
     if (params.npi !== undefined) query.npi = params.npi;
+    if (params.name !== undefined) query.name = params.name;
     if (params.issuer !== undefined) query.issuer = params.issuer;
     if (params.status !== undefined) query.status = params.status;
-    // `?scope=` is comma-separated multi-select at the wire level. SDK
-    // consumers can pass a single value or an array; we join the array
-    // here so the typing stays ergonomic.
-    if (params.scope !== undefined) {
-      query.scope = Array.isArray(params.scope) ? params.scope.join(",") : params.scope;
+    if (params.category !== undefined) query.category = params.category;
+    if (params.entity_state !== undefined) query.entity_state = params.entity_state;
+    // These take several values, separated by commas on the wire. SDK consumers
+    // can pass a single value or an array.
+    for (const key of [
+      "certification_type",
+      "certifying_state",
+      "certifying_jurisdiction",
+      "scope",
+    ] as const) {
+      const value = params[key];
+      if (value !== undefined) query[key] = Array.isArray(value) ? value.join(",") : value;
     }
     if (params.expiring_within_days !== undefined) {
       query.expiring_within_days = params.expiring_within_days;

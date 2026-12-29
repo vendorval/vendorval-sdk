@@ -1,5 +1,21 @@
 # vendorval-sdk (Python)
 
+## Unreleased
+
+### Changed (breaking)
+
+- **The certification types now match what the API returns.** The old ones named keys that the API doesn't send, so code that used them compiled and got nothing.
+  - `total` on the list is `total_count`.
+  - `entity_legal_name` is `entity.legal_name`. `entity` also has the masked `tin` and the `address`.
+  - `source` is a string, such as `"ny_dmwbd"`.
+  - `id`, `created_at` and `updated_at` are gone. A certification's key is `(entity_id, issuer, cert_number)`.
+
+### Added
+
+- **Certification keys:** `certification_type`, `certification_type_source`, `certifying_state`, `certifying_jurisdiction`, `certifier_vendor_id`, `expired`, and the new `expires_at_kind`, `review_overdue` and `dbe_reevaluation`. `status` is now `"expired"` once a real expiry date has passed; a yearly review that is overdue (DBE, ACDBE, Maryland) leaves it `"active"` and sets `review_overdue`.
+- **Certification filters:** `name`, `category`, `certification_type`, `entity_state`, `certifying_state`, `certifying_jurisdiction`, and the identifiers `cage`, `diversity_cert_id`, `contractor_license_id`, `medicaid_provider_id` and `wcb_employer_number`.
+- **New value:** `CountryCode` adds `IN` (India), supported through global checks only (LEI and sanctions).
+
 ## 0.11.0
 
 ### Changed (breaking)

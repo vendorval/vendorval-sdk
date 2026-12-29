@@ -75,14 +75,14 @@ CheckType = Literal[
 # list is also discoverable at runtime via `client.meta.list_supported_countries()`.
 CountryCode = Literal[
     "US",
-    # United Kingdom. Supported through global checks only (tier "global_only").
-    "GB",
+    # United Kingdom and India. Supported through global checks only (tier "global_only").
+    "GB", "IN",
     # EU 27
     "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI",
     "FR", "GR", "HR", "HU", "IE", "IT", "LT", "LU", "LV", "MT",
     "NL", "PL", "PT", "RO", "SE", "SI", "SK",
 ]
-# Coarse grouping returned by `meta.list_supported_countries()`. GB is "other".
+# Coarse grouping returned by `meta.list_supported_countries()`. GB and IN are "other".
 EntityRegion = Literal["north_america", "eu", "other"]
 # "full": at least one country-specific provider (SAM.gov, IRS, VIES, ...).
 # "global_only": supported only through global checks (LEI and sanctions).
@@ -459,43 +459,108 @@ class Classification(TypedDict, total=False):
     raw_label: str
 
 
-class CertificationSource(TypedDict):
-    name: str
-    mapping_version: str
-    retrieved_at: str
+# The certification program.
+CertificationType = Literal[
+    "DBE",
+    "ACDBE",
+    "MBE",
+    "WBE",
+    "SBE",
+    "VBE",
+    "SDVOB",
+    "VOSB",
+    "EDWOSB",
+    "WOSB",
+    "8(A)",
+    "HUBZONE",
+    "SDB",
+    "ABILITY_ONE",
+    "JOINT_VENTURE",
+    "SMALL_BUSINESS",
+    "OTHER",
+]
+
+# What `expires_at` means. "expiry": the certification ends on that date.
+# "annual_review": the firm owes its yearly paperwork by then and stays
+# certified until the certifier removes it (DBE, ACDBE and Maryland's programs).
+CertificationDateKind = Literal["expiry", "annual_review"]
+
+# Whether the state's directory marks a DBE or ACDBE firm as re-evaluated under
+# USDOT's rule. "unknown": the directory publishes no such mark.
+DbeReevaluation = Literal["re_evaluated", "not_marked", "unknown"]
+
+
+class CertificationEntityAddress(TypedDict):
+    line_1: str | None
+    line_2: str | None
+    city: str | None
+    state: str | None
+    postal_code: str | None
+    country: str | None
+
+
+class CertificationEntity(TypedDict):
+    """The certified firm, so that no second lookup is needed to show it."""
+
+    id: str
+    legal_name: str | None
+    # Masked: "****1234".
+    tin: str | None
+    address: CertificationEntityAddress | None
 
 
 class Certification(TypedDict, total=False):
+    """A certification has no id of its own in the response.
+
+    Its natural key is ``(entity_id, issuer, cert_number)``.
+    """
+
     object: Literal["certification"]
-    id: str
     entity_id: str
-    # Human-readable legal name of the entity this cert is attached to.
-    # Surfaces alongside `entity_id` so callers can render the entity
-    # name without a follow-up `/v1/entities/lookup`. Nullable — the
-    # API returns null when the entity row is missing.
-    entity_legal_name: str | None
+    entity: CertificationEntity
     issuer: str
     cert_number: str
+    certification_type: CertificationType | None
+    # The program's name as the issuer writes it.
+    certification_type_source: str | None
+    # A two-letter US state, "FEDERAL" or "NATIONAL".
+    certifying_state: str | None
+    # The certifying authority, such as "STATE-TX" or "NY-NYC".
+    certifying_jurisdiction: str | None
+    # Coarse awarding-authority scope. Filter the list with `scope=`.
+    issuer_scope: CertificationIssuerScope | None
+    # The issuer's own id for the firm, as "{issuer}:{value}".
+    certifier_vendor_id: str | None
+    # "expired" once a real expiry date has passed, whatever the issuer's list says.
     status: CertificationStatus
     issued_at: str | None
     expires_at: str | None
-    # Derived at read time from `expires_at` against the per-request
-    # `expiring_within_days` threshold (default 60).
+    # None when there is no `expires_at`.
+    expires_at_kind: CertificationDateKind | None
+    # The certification ends within the request's `expiring_within_days`
+    # (default 60). Always False for yearly reviews and for certifications
+    # without a date.
     expiring_soon: bool
+    # The expiry date has passed, or the issuer lists the certification as expired.
+    expired: bool
+    # The yearly paperwork is overdue; the firm is still certified.
+    review_overdue: bool
+    # None for every program other than DBE and ACDBE.
+    dbe_reevaluation: DbeReevaluation | None
+    # When the issuer's list was last read with this certification in it.
     retrieved_at: str
     classifications: list[Classification]
-    # Coarse awarding-authority scope. Filter the list via `scope=` on
-    # CertificationsResource.list().
-    issuer_scope: CertificationIssuerScope | None
-    source: CertificationSource
-    created_at: str
-    updated_at: str
+    # The name of the source, such as "ny_dmwbd".
+    source: str
+    # Only on `retrieve()`.
+    request_id: str
 
 
 class CertificationsListResponse(TypedDict):
     object: Literal["list"]
+    request_id: str
     data: list[Certification]
-    total: int
+    total_count: int
     has_more: bool
     limit: int
     offset: int
