@@ -669,6 +669,19 @@ RefreshStatus = Literal[
 ]
 
 
+class MatchedIdentifier(TypedDict):
+    """One entry of a lookup's ``matched_identifiers``.
+
+    An identifier you sent that the entity has, and who confirmed it.
+    """
+
+    type: IdentifierType
+    # Whether an authoritative source confirmed that this ID belongs to the entity.
+    verified: bool
+    # Where the ID comes from, such as "sam_gov".
+    source: str | None
+
+
 class LookupHotPull(TypedDict, total=False):
     """Present on a lookup whose live fetch is pending or was attempted.
 

@@ -48,6 +48,7 @@ export type {
   LookupRequest,
   LookupResponse,
   LookupStatus,
+  MatchedIdentifier,
   RefreshStatus,
   BankValidateCountries,
   BankValidateDisplay,
