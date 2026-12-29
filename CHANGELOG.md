@@ -7,7 +7,7 @@ This file is an aggregate index. Per-package changelogs live alongside each pack
 
 ## 2026-12-29
 
-- **Certification types that match the API** (Node 0.12.0 + Python 0.12.0). Breaking for typed code: `total` is `total_count`, `entity_legal_name` is `entity.legal_name`, `source` is a string, and `id`, `created_at` and `updated_at` are gone, because the API never sent the old names. Adds the certification type, the certifying state and jurisdiction, `expired`, `expires_at_kind`, `review_overdue` and `dbe_reevaluation`, and the filters that `GET /v1/certifications` accepts. `CountryCode` gains `IN`. See each package's changelog.
+- **Certification types that match the API** (Node 0.12.0 + Python 0.12.0). Breaking for typed code: `total` is `total_count`, `entity_legal_name` is `entity.legal_name`, `source` is a string, and `id`, `created_at` and `updated_at` are gone, because the API never sent the old names. Adds the certification type, the certifying state and jurisdiction, `expired`, `expires_at_kind`, `review_overdue` and `dbe_reevaluation`, and the filters that `GET /v1/certifications` accepts. `CountryCode` gains `IN`, and lookups gain `matched_identifiers`. See each package's changelog.
 
 ## 2026-11-05
 

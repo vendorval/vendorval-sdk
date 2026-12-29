@@ -15,6 +15,7 @@
 - **Certification keys:** `certification_type`, `certification_type_source`, `certifying_state`, `certifying_jurisdiction`, `certifier_vendor_id`, `expired`, and the new `expires_at_kind`, `review_overdue` and `dbe_reevaluation`. `status` is now `"expired"` once a real expiry date has passed; a yearly review that is overdue (DBE, ACDBE, Maryland) leaves it `"active"` and sets `review_overdue`.
 - **Certification filters:** `name`, `category`, `certification_type`, `entity_state`, `certifying_state`, `certifying_jurisdiction`, and the identifiers `cage`, `diversity_cert_id`, `contractor_license_id`, `medicaid_provider_id` and `wcb_employer_number`.
 - **New value:** `CountryCode` adds `IN` (India), supported through global checks only (LEI and sanctions).
+- **Confirmed or not:** a lookup and its candidates have `matched_identifiers`. For each ID that matched, it says whether an authoritative source confirmed it (`verified`), and where it comes from (`source`). New type: `MatchedIdentifier`.
 
 ## 0.11.0
 

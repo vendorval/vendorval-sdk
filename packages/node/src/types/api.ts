@@ -174,6 +174,15 @@ export interface LookupHotPull {
   reason?: string;
 }
 
+/** One identifier you sent that the entity has, and who confirmed it. */
+export interface MatchedIdentifier {
+  type: IdentifierType;
+  /** Whether an authoritative source confirmed that this ID belongs to the entity. */
+  verified: boolean;
+  /** Where the ID comes from, such as `"sam_gov"`. */
+  source: string | null;
+}
+
 export interface LookupResponse {
   match: "exact" | "fuzzy" | "not_found";
   /**
@@ -182,12 +191,15 @@ export interface LookupResponse {
    */
   confidence?: number;
   matched_on?: IdentifierType[] | string[];
+  /** Empty when only a name matched. On `fuzzy`, about the top candidate. */
+  matched_identifiers?: MatchedIdentifier[];
   entity: import("./shared.js").Entity | null;
   candidates?: Array<{
     entity: import("./shared.js").Entity;
     score: number;
     /** What this candidate matched on, such as `["uei", "name"]`. */
     matched_on?: string[];
+    matched_identifiers?: MatchedIdentifier[];
   }>;
   refresh?: LookupRefresh;
   status?: LookupStatus;
