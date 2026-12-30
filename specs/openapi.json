@@ -358,7 +358,7 @@
         "tags": [
           "Entities"
         ],
-        "description": "Read-only. Accepts a flat identifier object. Exact mode returns the strongest single match; fuzzy mode returns ranked candidates with confidence scores. Never creates entities. `matched_identifiers` says, for each identifier that matched, whether an authoritative source confirmed it for this entity (`verified`) and which source it came from (`source`). Set options.sam_refresh to control live SAM.gov fetching (auto | force | never). Country is resolved automatically from the strongest identifier (vat_id prefix, US-only ids imply US, …) or from the org default. `country` may be supplied explicitly to bypass inference, but it must agree with any country implied by an identifier — a conflict returns `country_mismatch` (422), it is not a silent override. The response carries a top-level `livemode` boolean; with a sandbox test key (`livemode: false`; a `vv_test_` key created after the sandbox launched, older test keys behave as live keys) the lookup reads existing data only: no live SAM.gov refresh and no hot pull, and it needs an org with an active subscription (`403 not_available_in_sandbox` otherwise). Metered: each call by an API key counts as one billable call; lookups from the dashboard are free.",
+        "description": "Read-only. Accepts a flat identifier object. Exact mode returns the strongest single match; fuzzy mode returns ranked candidates with confidence scores. Never creates entities. `matched_identifiers` says, for each identifier that matched, whether an authoritative source confirmed it for this entity (`verified`) and which source it came from (`source`). Set options.sam_refresh to control live SAM.gov fetching (auto | force | never). Country is resolved automatically from the strongest identifier (vat_id prefix, US-only ids imply US, …) or from the org default. `country` may be supplied explicitly to bypass inference, but it must agree with any country implied by an identifier — a conflict returns `country_mismatch` (422), it is not a silent override. The response carries a top-level `livemode` boolean; with a sandbox test key (`livemode: false`; a `vv_test_` key created after the sandbox launched, older test keys behave as live keys) the lookup reads existing data only: no live SAM.gov refresh and no hot pull, and it needs an org with an active subscription (`403 not_available_in_sandbox` otherwise). Metered: each call by an API key counts as one billable call; lookups from the dashboard are free. Without a paid plan, a dashboard lookup that needs SAM.gov is refused with `429 trial_lookup_limit` after 100 lookups in 24 hours.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1057,7 +1057,7 @@
         "tags": [
           "Entities"
         ],
-        "description": "Full canonical record across all data sources for the entity — identifiers, addresses, exclusions, classifications, regulatory disclosures, certifications, registrations, and per-source frozen blocks (`sources.{name}`). One round-trip for the connected-fabric profile view. Use the source-blocks key to render per-authority detail panels. `federal_contracts` has what federal agencies awarded the UEI in the last three to four fiscal years, and the contracts they ended for default or cause, from USAspending.gov. It is null without a UEI. Metered: each call by an API key counts as one billable call; the dashboard's profile view is free.",
+        "description": "Full canonical record across all data sources for the entity — identifiers, addresses, exclusions, classifications, regulatory disclosures, certifications, registrations, and per-source frozen blocks (`sources.{name}`). One round-trip for the connected-fabric profile view. Use the source-blocks key to render per-authority detail panels. `federal_contracts` has what federal agencies awarded the UEI in the last three to four fiscal years, and the contracts they ended for default or cause, from USAspending.gov. It is null without a UEI. `sam_representations` has what the company says about itself in SAM.gov. It is null until somebody ran the check of that name for the UEI. Metered: each call by an API key counts as one billable call; the dashboard's profile view is free.",
         "parameters": [
           {
             "schema": {
@@ -1315,7 +1315,9 @@
                         "regulatory_disclosure_check",
                         "small_business_certification",
                         "restricted_party_screening",
-                        "federal_contract_terminations"
+                        "federal_contract_terminations",
+                        "covered_lobbyist_screening",
+                        "sam_representations"
                       ]
                     }
                   },
@@ -1391,7 +1393,7 @@
         "tags": [
           "Verifications"
         ],
-        "description": "Convenience endpoint: looks up an entity by the supplied identifiers, runs the requested checks, and — when no entity matched — auto-creates the canonical entity if an identity-confirming authoritative check (sam_registration / lei_validation) returns a definitive `pass`. `sam_registration`, `uei_validation` and `sam_exclusion` with a UEI do the same whenever SAM.gov names the vendor, whatever the check says about it: the entity is stored with the name, type, country and address that SAM.gov has, and `legal_name` is not needed when only SAM.gov is asked. Otherwise the response carries the check results with `entity: null` and `entity_created: false` (no canonical entity is created). A `tin_match` pass never creates an entity and never adds a TIN to one: entities are shared by every customer, and an IRS match is confidential. Your organization gets the result, and `not_created_reason` is `tin_match_confidential`. A created entity keeps only the identifiers a source confirmed. Identifiers sent with a request are used for its checks and are not added to an existing entity. `restricted_party_screening` compares names only: requested on its own, it needs only a `legal_name` and takes any country. `federal_contract_terminations` looks the `uei` up in the public record of federal contracts and takes any country too. The result of either is stored on an entity when an identifier in the request matches one; otherwise it is only returned. `options.create_if_not_found` is no longer required and is honored only for operator keys; for every other caller it behaves like the default, except that an unmatched request with no identity-confirming check returns its check results rather than a 404. **Synchronous by default** — the response carries fully-resolved per-check statuses. Pass `options: { sync: false }` to queue the verification asynchronously and poll `GET /v1/verifications/:id`. Accepts `identifiers` either as an object keyed by type (recommended, e.g. `{ \"uei\": \"...\" }`) or as a legacy array of `{ type, value }` pairs. Every response carries a top-level `livemode` boolean: requests made with a sandbox test key (a `vv_test_` key created after the sandbox launched; older test keys behave as live keys) run in the sandbox (`livemode: false`), where every check is answered by a deterministic simulated provider, no live source is called, and no entity is created or updated.",
+        "description": "Convenience endpoint: looks up an entity by the supplied identifiers, runs the requested checks, and — when no entity matched — auto-creates the canonical entity if an identity-confirming authoritative check (sam_registration / lei_validation) returns a definitive `pass`. `sam_registration`, `uei_validation` and `sam_exclusion` with a UEI do the same whenever SAM.gov names the vendor, whatever the check says about it: the entity is stored with the name, type, country and address that SAM.gov has, and `legal_name` is not needed when only SAM.gov is asked. Otherwise the response carries the check results with `entity: null` and `entity_created: false` (no canonical entity is created). A `tin_match` pass never creates an entity and never adds a TIN to one: entities are shared by every customer, and an IRS match is confidential. Your organization gets the result, and `not_created_reason` is `tin_match_confidential`. A created entity keeps only the identifiers a source confirmed. Identifiers sent with a request are used for its checks and are not added to an existing entity. `restricted_party_screening` and `covered_lobbyist_screening` compare names only: requested on their own, they need only a `legal_name` and take any country. `federal_contract_terminations` looks the `uei` up in the public record of federal contracts and takes any country too. `sam_representations` reads what the company says about itself in SAM.gov, by `uei`. The result of any of these is stored on an entity when an identifier in the request matches one; otherwise it is only returned. `options.create_if_not_found` is no longer required and is honored only for operator keys; for every other caller it behaves like the default, except that an unmatched request with no identity-confirming check returns its check results rather than a 404. **Synchronous by default** — the response carries fully-resolved per-check statuses. Pass `options: { sync: false }` to queue the verification asynchronously and poll `GET /v1/verifications/:id`. Accepts `identifiers` either as an object keyed by type (recommended, e.g. `{ \"uei\": \"...\" }`) or as a legacy array of `{ type, value }` pairs. Every response carries a top-level `livemode` boolean: requests made with a sandbox test key (a `vv_test_` key created after the sandbox launched; older test keys behave as live keys) run in the sandbox (`livemode: false`), where every check is answered by a deterministic simulated provider, no live source is called, and no entity is created or updated.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1592,7 +1594,9 @@
                         "regulatory_disclosure_check",
                         "small_business_certification",
                         "restricted_party_screening",
-                        "federal_contract_terminations"
+                        "federal_contract_terminations",
+                        "covered_lobbyist_screening",
+                        "sam_representations"
                       ]
                     }
                   },
@@ -1699,7 +1703,9 @@
                               "regulatory_disclosure_check",
                               "small_business_certification",
                               "restricted_party_screening",
-                              "federal_contract_terminations"
+                              "federal_contract_terminations",
+                              "covered_lobbyist_screening",
+                              "sam_representations"
                             ]
                           }
                         }
@@ -1802,7 +1808,9 @@
                         "regulatory_disclosure_check",
                         "small_business_certification",
                         "restricted_party_screening",
-                        "federal_contract_terminations"
+                        "federal_contract_terminations",
+                        "covered_lobbyist_screening",
+                        "sam_representations"
                       ]
                     }
                   },
@@ -2120,6 +2128,239 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/v1/suppliers/network": {
+      "get": {
+        "summary": "List the companies behind your suppliers",
+        "tags": [
+          "Suppliers"
+        ],
+        "description": "The parent companies of your suppliers and the companies they gave federal subcontracts, from public records. Debarred companies come first, then those behind the most of your suppliers. Each link says which supplier it is about, and has its source and date.\n\nWe look a supplier up by its UEI (USAspending.gov) and LEI (GLEIF), on your list or in our records, soon after you add it and again every month. `suppliers` says how many are done. Subcontracts are those that federal contractors reported for the last three years, first tier only. So no link means that we know of none, not that there is none. Links go one step: a company behind a company behind your supplier is not listed. Free.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "query",
+            "name": "supplier_id",
+            "required": false,
+            "description": "Only the companies behind one supplier (`sup_…`)."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "owner",
+                "subcontractor"
+              ]
+            },
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "description": "Only companies that own a supplier, or only its subcontractors."
+          },
+          {
+            "schema": {
+              "type": "boolean"
+            },
+            "in": "query",
+            "name": "shared",
+            "required": false,
+            "description": "Only companies behind more than one of your suppliers (or only the others)."
+          },
+          {
+            "schema": {
+              "type": "boolean"
+            },
+            "in": "query",
+            "name": "excluded",
+            "required": false,
+            "description": "Only companies that our records have as debarred by SAM.gov (or only the others)."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "description": "Searches the name, ID and city."
+          },
+          {
+            "schema": {
+              "default": 50,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": 0,
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "query",
+            "name": "offset",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/v1/suppliers/directory": {
+      "get": {
+        "summary": "Find companies to add to your list",
+        "tags": [
+          "Suppliers"
+        ],
+        "description": "Searches the companies in our records, which are not your suppliers until you add them: send `entity_id` to `POST /v1/suppliers`. `supplier` is the one on your list that stands for the company, if any. Companies whose name starts with `q` come first, then the rest by name.\n\nThe search reads a copy of our records made once a day, so a company we added today can be missing: look it up by its ID with `POST /v1/entities/lookup`. `certification_types` are those in force, and `excluded` means that the company is on an exclusion list we read, as of that copy. The profile of the company has the details. A search can be paged up to 1,000 companies. With an API key it counts as one request.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 200
+            },
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "description": "Words that a name, the city or an ID starts with (UEI, CAGE, LEI, DUNS, state ID or certification number)."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{2}$"
+            },
+            "in": "query",
+            "name": "state",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{3}(,\\d{3}){0,199}$"
+            },
+            "in": "query",
+            "name": "area",
+            "required": false,
+            "description": "ZIP codes that start with these three digits. Several can be separated with commas."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ANY",
+                "DBE",
+                "ACDBE",
+                "MBE",
+                "WBE",
+                "SBE",
+                "VBE",
+                "SDVOB",
+                "VOSB",
+                "EDWOSB",
+                "WOSB",
+                "8(A)",
+                "HUBZONE",
+                "SDB",
+                "ABILITY_ONE",
+                "JOINT_VENTURE",
+                "SMALL_BUSINESS",
+                "OTHER"
+              ]
+            },
+            "in": "query",
+            "name": "certification_type",
+            "required": false,
+            "description": "Only companies with this certification in force. `any` takes every type."
+          },
+          {
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": 0,
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
+            },
+            "in": "query",
+            "name": "offset",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/v1/suppliers/directory/areas": {
+      "get": {
+        "summary": "Count the companies in our records by area",
+        "tags": [
+          "Suppliers"
+        ],
+        "description": "How many companies `GET /v1/suppliers/directory` can find in each area of the US, for a map. An area is the first three digits of a ZIP code. It has the city most of them are in, and `location` is the middle of its most common ZIP code. `total_companies` also has those we cannot place. Counted once a day (`counted_at`). Free.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ANY",
+                "DBE",
+                "ACDBE",
+                "MBE",
+                "WBE",
+                "SBE",
+                "VBE",
+                "SDVOB",
+                "VOSB",
+                "EDWOSB",
+                "WOSB",
+                "8(A)",
+                "HUBZONE",
+                "SDB",
+                "ABILITY_ONE",
+                "JOINT_VENTURE",
+                "SMALL_BUSINESS",
+                "OTHER"
+              ]
+            },
+            "in": "query",
+            "name": "certification_type",
+            "required": false,
+            "description": "Only companies with this certification in force. `any` takes every type."
+          }
+        ],
         "responses": {
           "200": {
             "description": "Default Response"

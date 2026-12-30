@@ -10,7 +10,10 @@
 
 - **New check:** `CheckType` adds `restricted_party_screening`. It compares a company's name with U.S. export control, arms export, limited Treasury sanctions and Chinese military company lists. On its own it needs only `legal_name`, so `identifiers` is now optional in `verifications.create()` and `create_and_wait()`.
 - **New check:** `CheckType` adds `federal_contract_terminations`. It takes a `uei` and says whether a federal agency ended one of the company's contracts for default or cause in the last three years.
+- **New check:** `CheckType` adds `covered_lobbyist_screening`. It says whether a lobbying firm of the company also lobbies for a company on the Pentagon's Section 1260H list (10 U.S.C. 4663), from the public reports on LDA.gov. On its own it needs only `legal_name`.
+- **New check:** `CheckType` adds `sam_representations`. It takes a `uei` and reads what the company itself answers in SAM.gov about debarment, convictions, federal taxes, contracts ended for default, foreign government owners and banned telecom equipment. Nobody confirms these answers.
 - **Federal contracts on a vendor's profile:** `entities.retrieve()` returns `federal_contracts`, typed as `FederalContracts`: what agencies awarded the company by fiscal year, and the contracts they ended.
+- **A company's own answers on its profile:** `entities.retrieve()` returns `sam_representations`, typed as `SamRepresentations`: the answers, and the owners it names. It is empty until the check ran.
 - **New types:** `StoredVerificationBundle`, `UnstoredVerificationBundle` and `UnstoredCheckResult`.
 
 ### Fixed
