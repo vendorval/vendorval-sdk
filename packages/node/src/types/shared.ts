@@ -47,6 +47,9 @@ export type CheckType =
   // control, arms export, limited Treasury sanctions and Chinese military
   // companies (Section 1260H). Needs only `legal_name`.
   | "restricted_party_screening"
+  // Looks a `uei` up in the public record of federal contracts: did an agency
+  // end a contract of the company for default or cause in the last three years?
+  | "federal_contract_terminations"
   | "usps_address"
   // Reads the entity's public regulatory filings (FARA today). Used by
   // `verify_via: "fara_only"`; makes no external call.
@@ -308,6 +311,49 @@ export interface Entity {
    * `/api-reference/lookup#entityregulatory_disclosures`.
    */
   regulatory_disclosures?: RegulatoryDisclosure[];
+  /**
+   * What federal agencies awarded the entity's UEI, from USAspending.gov.
+   * Only `entities.retrieve` returns it. `null` without a UEI.
+   */
+  federal_contracts?: FederalContracts | null;
+}
+
+/** A company's federal contracts in the last three to four fiscal years. */
+export interface FederalContracts {
+  source: "usaspending";
+  uei: string;
+  /** The first and the last day of the record (YYYY-MM-DD). */
+  covers_from: string;
+  covers_until: string;
+  /** Contracts and orders won in that time. */
+  new_awards: number;
+  /** Money committed less what was taken back, so it can be negative. */
+  obligated_usd: number;
+  awards_by_year: FederalAwardsOfYear[];
+  /** Contracts that an agency ended for default or cause, newest first. */
+  ended_for_performance: EndedFederalContract[];
+}
+
+/** One agency's awards in one fiscal year, which starts on October 1 of the year before. */
+export interface FederalAwardsOfYear {
+  fiscal_year: number;
+  department: string;
+  agency: string;
+  new_awards: number;
+  obligated_usd: number;
+  last_action_on: string;
+}
+
+export interface EndedFederalContract {
+  award_id: string;
+  parent_award_id: string | null;
+  kind: "default" | "cause";
+  ended_on: string;
+  /** The day of a later ending for the government's convenience, which may take this one back. */
+  later_convenience_on: string | null;
+  department: string;
+  agency: string;
+  award_url: string;
 }
 
 /**

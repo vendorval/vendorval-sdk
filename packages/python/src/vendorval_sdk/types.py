@@ -66,6 +66,9 @@ CheckType = Literal[
     # control, arms export, limited Treasury sanctions and Chinese military
     # companies (Section 1260H). Needs only `legal_name`.
     "restricted_party_screening",
+    # Looks a `uei` up in the public record of federal contracts: did an agency
+    # end a contract of the company for default or cause in the last three years?
+    "federal_contract_terminations",
     "usps_address",
     # Reads the entity's public regulatory filings (FARA today). Used by
     # `verify_via="fara_only"`; makes no external call.
@@ -293,6 +296,52 @@ class Entity(TypedDict, total=False):
     # (FARA today, federal lobbying / state ethics planned). Empty `[]`
     # until disclosure data is available for the entity.
     regulatory_disclosures: list[RegulatoryDisclosure]
+    # What federal agencies awarded the entity's UEI, from USAspending.gov.
+    # Only `entities.retrieve` returns it. None without a UEI.
+    federal_contracts: FederalContracts | None
+
+
+class FederalAwardsOfYear(TypedDict):
+    """One agency's awards in one fiscal year, which starts on October 1 of the year before."""
+
+    fiscal_year: int
+    department: str
+    agency: str
+    new_awards: int
+    obligated_usd: float
+    last_action_on: str
+
+
+class EndedFederalContract(TypedDict):
+    """A federal contract that an agency ended for default or cause."""
+
+    award_id: str
+    parent_award_id: str | None
+    kind: Literal["default", "cause"]
+    ended_on: str
+    # The day of a later ending for the government's convenience, which may
+    # take this one back.
+    later_convenience_on: str | None
+    department: str
+    agency: str
+    award_url: str
+
+
+class FederalContracts(TypedDict):
+    """A company's federal contracts in the last three to four fiscal years."""
+
+    source: Literal["usaspending"]
+    uei: str
+    # The first and the last day of the record (YYYY-MM-DD).
+    covers_from: str
+    covers_until: str
+    # Contracts and orders won in that time.
+    new_awards: int
+    # Money committed less what was taken back, so it can be negative.
+    obligated_usd: float
+    awards_by_year: list[FederalAwardsOfYear]
+    # Newest first.
+    ended_for_performance: list[EndedFederalContract]
 
 
 class RegulatoryDisclosure(TypedDict, total=False):

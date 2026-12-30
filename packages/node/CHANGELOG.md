@@ -9,6 +9,8 @@
 ### Added
 
 - **New check:** `CheckType` adds `restricted_party_screening`. It compares a company's name with U.S. export control, arms export, limited Treasury sanctions and Chinese military company lists. On its own it needs only `legal_name`, so `identifiers` is now optional in `VerifyRequest`.
+- **New check:** `CheckType` adds `federal_contract_terminations`. It takes a `uei` and says whether a federal agency ended one of the company's contracts for default or cause in the last three years.
+- **Federal contracts on a vendor's profile:** `entities.retrieve()` returns `federal_contracts`, typed as `FederalContracts`: what agencies awarded the company by fiscal year, and the contracts they ended.
 - **New types:** `StoredVerificationBundle`, `UnstoredVerificationBundle` and `UnstoredCheckResult`.
 
 ### Fixed
