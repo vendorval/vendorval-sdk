@@ -69,6 +69,14 @@ CheckType = Literal[
     # Looks a `uei` up in the public record of federal contracts: did an agency
     # end a contract of the company for default or cause in the last three years?
     "federal_contract_terminations",
+    # Compares the name with the public lobbying reports on LDA.gov: does a
+    # lobbying firm of the company also lobby for a company on the Section 1260H
+    # list (10 U.S.C. 4663)? Needs only `legal_name`.
+    "covered_lobbyist_screening",
+    # Reads what the company itself answers in SAM.gov, by `uei`: debarment,
+    # convictions, taxes, contracts ended for default, foreign government
+    # owners. Nobody confirms these answers.
+    "sam_representations",
     "usps_address",
     # Reads the entity's public regulatory filings (FARA today). Used by
     # `verify_via="fara_only"`; makes no external call.
@@ -299,6 +307,9 @@ class Entity(TypedDict, total=False):
     # What federal agencies awarded the entity's UEI, from USAspending.gov.
     # Only `entities.retrieve` returns it. None without a UEI.
     federal_contracts: FederalContracts | None
+    # What the company says about itself in SAM.gov. Only `entities.retrieve`
+    # returns it. None until the check `sam_representations` ran for its UEI.
+    sam_representations: SamRepresentations | None
 
 
 class FederalAwardsOfYear(TypedDict):
@@ -342,6 +353,55 @@ class FederalContracts(TypedDict):
     awards_by_year: list[FederalAwardsOfYear]
     # Newest first.
     ended_for_performance: list[EndedFederalContract]
+
+
+class SamForeignGovernment(TypedDict):
+    """A foreign government with a stake in a company (DFARS 252.209-7002)."""
+
+    government: str
+    entity: str | None
+    interest: str | None
+    ownership: str | None
+
+
+class SamAnswer(TypedDict):
+    """One of a company's own answers in SAM.gov."""
+
+    # The rule that asks, such as `52.209-5`.
+    provision: str
+    # The question within the rule, such as `a.1.i.A`. Empty when it has only one.
+    section: str
+    question: str | None
+    # In the words of SAM.gov.
+    answer: str
+    foreign_governments: list[SamForeignGovernment]
+
+
+class SamOwner(TypedDict):
+    """An owner that a company names in SAM.gov."""
+
+    name: str
+    # A CAGE code, or the NCAGE code of a company outside the United States.
+    cage_code: str | None
+    is_foreign: bool
+
+
+class SamRepresentations(TypedDict):
+    """A company's own answers to the questions of the federal contract rules.
+
+    Nobody confirms them.
+    """
+
+    source: Literal["sam_gov"]
+    uei: str
+    registration_status: Literal["active", "expired", "suspended", "pending"]
+    # YYYY-MM-DD
+    expires_on: str | None
+    # The owner directly above the company, and the one at the top.
+    immediate_owner: SamOwner | None
+    highest_owner: SamOwner | None
+    answers: list[SamAnswer]
+    retrieved_at: str
 
 
 class RegulatoryDisclosure(TypedDict, total=False):

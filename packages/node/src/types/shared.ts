@@ -50,6 +50,14 @@ export type CheckType =
   // Looks a `uei` up in the public record of federal contracts: did an agency
   // end a contract of the company for default or cause in the last three years?
   | "federal_contract_terminations"
+  // Compares the name with the public lobbying reports on LDA.gov: does a
+  // lobbying firm of the company also lobby for a company on the Section 1260H
+  // list (10 U.S.C. 4663)? Needs only `legal_name`.
+  | "covered_lobbyist_screening"
+  // Reads what the company itself answers in SAM.gov, by `uei`: debarment,
+  // convictions, taxes, contracts ended for default, foreign government
+  // owners. Nobody confirms these answers.
+  | "sam_representations"
   | "usps_address"
   // Reads the entity's public regulatory filings (FARA today). Used by
   // `verify_via: "fara_only"`; makes no external call.
@@ -316,6 +324,51 @@ export interface Entity {
    * Only `entities.retrieve` returns it. `null` without a UEI.
    */
   federal_contracts?: FederalContracts | null;
+  /**
+   * What the company says about itself in SAM.gov. Only `entities.retrieve`
+   * returns it. `null` until the check `sam_representations` ran for its UEI.
+   */
+  sam_representations?: SamRepresentations | null;
+}
+
+/** A company's own answers to the questions of the federal contract rules. Nobody confirms them. */
+export interface SamRepresentations {
+  source: "sam_gov";
+  uei: string;
+  registration_status: "active" | "expired" | "suspended" | "pending";
+  /** YYYY-MM-DD */
+  expires_on: string | null;
+  /** The owner directly above the company, and the one at the top. */
+  immediate_owner: SamOwner | null;
+  highest_owner: SamOwner | null;
+  answers: SamAnswer[];
+  retrieved_at: string;
+}
+
+export interface SamOwner {
+  name: string;
+  /** A CAGE code, or the NCAGE code of a company outside the United States. */
+  cage_code: string | null;
+  is_foreign: boolean;
+}
+
+export interface SamAnswer {
+  /** The rule that asks, such as `52.209-5`. */
+  provision: string;
+  /** The question within the rule, such as `a.1.i.A`. Empty when the rule has only one. */
+  section: string;
+  question: string | null;
+  /** In the words of SAM.gov. */
+  answer: string;
+  /** Foreign governments with a stake in the company (DFARS 252.209-7002). */
+  foreign_governments: SamForeignGovernment[];
+}
+
+export interface SamForeignGovernment {
+  government: string;
+  entity: string | null;
+  interest: string | null;
+  ownership: string | null;
 }
 
 /** A company's federal contracts in the last three to four fiscal years. */

@@ -314,6 +314,8 @@ describe("SDK enums list exactly the values the API declares", () => {
         "sanctions_screening",
         "restricted_party_screening",
         "federal_contract_terminations",
+        "covered_lobbyist_screening",
+        "sam_representations",
         "usps_address",
         "regulatory_disclosure_check",
         "small_business_certification",
