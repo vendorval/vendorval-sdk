@@ -1,5 +1,11 @@
 # vendorval-sdk (Python)
 
+## Unreleased
+
+### Added
+
+- **New check:** `CheckType` adds `sam_responsibility_records`. It takes a `uei` and says whether federal agencies have records in SAM.gov on the company's performance or integrity, such as a contract ended for default (FAR 9.104-6). A record is `inconclusive`, never a `fail`, because a person has to decide how much it counts.
+
 ## 0.13.0
 
 ### Changed
