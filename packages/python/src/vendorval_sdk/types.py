@@ -77,6 +77,10 @@ CheckType = Literal[
     # convictions, taxes, contracts ended for default, foreign government
     # owners. Nobody confirms these answers.
     "sam_representations",
+    # Looks a `uei` up in SAM.gov: do federal agencies have records on the
+    # company's performance or integrity (FAR 9.104-6)? Never a `fail`: a
+    # record is `inconclusive`, because a person has to weigh it.
+    "sam_responsibility_records",
     "usps_address",
     # Reads the entity's public regulatory filings (FARA today). Used by
     # `verify_via="fara_only"`; makes no external call.
