@@ -14,6 +14,7 @@ import respx
 
 from vendorval_sdk import AsyncVendorval, Vendorval
 from vendorval_sdk._errors import ValidationError
+from vendorval_sdk.types import BankOfAccount
 
 _URL = "https://api.example/v1/bank-accounts/validate"
 
@@ -33,6 +34,7 @@ def _ok(**overrides: object) -> dict[str, object]:
         ],
         "display": {"iban": "DE89••••••••••••••3000"},
         "countries": {"iban": "DE"},
+        "bank": None,
         "disclaimer": DISCLAIMER,
     }
     body.update(overrides)
@@ -162,6 +164,45 @@ def test_disclaimer_passes_through_unmodified() -> None:
     respx.post(_URL).mock(return_value=httpx.Response(200, json=_ok()))
     res = _client().bank_accounts.validate_iban(iban="DE89370400440532013000")
     assert res["disclaimer"] == DISCLAIMER
+
+
+@respx.mock
+def test_bank_passes_through_with_the_notice_to_show() -> None:
+    bank: BankOfAccount = {
+        "status": "found",
+        "message": "The bank code in this IBAN belongs to Example Bank in Berlin.",
+        "found_by": "iban",
+        "name": "Example Bank",
+        "country": "DE",
+        "state": "active",
+        "sanctions": {
+            "status": "listed",
+            "message": "The BIC EXAMDEFF is on a sanctions list.",
+            "matches": [
+                {
+                    "list": "example",
+                    "list_name": "Example list",
+                    "listed_name": "EXAMPLE BANK",
+                    "matched_on": "bic",
+                    "programs": ["EX"],
+                }
+            ],
+            "checked_at": "2026-12-31T06:00:00.000Z",
+        },
+        "source": {
+            "code": "example",
+            "name": "Example bank codes",
+            "publisher": "Example Central Bank",
+            "url": "https://example.com",
+            "notice": "Source: Example Central Bank",
+            "list_date": "2026-12-07",
+        },
+    }
+    respx.post(_URL).mock(return_value=httpx.Response(200, json=_ok(bank=bank)))
+    res = _client().bank_accounts.validate_iban(iban="DE89370400440532013000")
+    assert res["bank"] == bank
+    # A listed bank doesn't make the number wrong.
+    assert res["valid"] is True
 
 
 @respx.mock

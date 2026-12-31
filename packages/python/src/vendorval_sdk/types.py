@@ -774,6 +774,80 @@ class BankValidateCountries(TypedDict, total=False):
     bic: str
 
 
+# `BankSanctionsMatch` has a field named `list`, which hides the built-in there.
+_Strings = list[str]
+
+
+class BankSanctionsMatch(TypedDict, total=False):
+    """A sanctions list entry that has the bank's BIC or its name."""
+
+    list: str
+    list_name: str
+    listed_name: str
+    matched_on: Literal["bic", "name"]
+    programs: _Strings
+
+
+BankSanctionsStatus = Literal["listed", "same_name", "not_listed", "not_checked"]
+
+
+class BankSanctions(TypedDict, total=False):
+    """The bank compared with the sanctions lists.
+
+    ``listed`` means that a list has its BIC. ``same_name`` needs a person to
+    compare the two, because companies share names.
+    """
+
+    status: BankSanctionsStatus
+    # Safe to show a user.
+    message: str
+    matches: list[BankSanctionsMatch]
+    checked_at: str | None
+
+
+class BankListSource(TypedDict, total=False):
+    """The public list that names the bank."""
+
+    code: str
+    name: str
+    publisher: str
+    url: str
+    # Show it wherever you show the bank: some publishers require it.
+    notice: str
+    list_date: str
+
+
+BankStatus = Literal["found", "not_found", "unknown", "unavailable"]
+BankState = Literal["active", "retiring", "merged", "closed"]
+
+
+class BankOfAccount(TypedDict, total=False):
+    """The bank that a number belongs to, from public lists.
+
+    It describes the bank, never the account.
+    """
+
+    # `not_found` means that the bank code isn't on a complete list of its
+    # country, so it is probably wrong. `unknown` means that no list has it,
+    # which alone is no warning.
+    status: BankStatus
+    # Safe to show a user.
+    message: str
+    found_by: Literal["routing_number", "iban", "bic"] | None
+    name: str | None
+    city: str | None
+    region: str | None
+    country: str | None
+    bic: str | None
+    lei: str | None
+    state: BankState | None
+    ended_on: str | None
+    successor_name: str | None
+    successor_code: str | None
+    sanctions: BankSanctions
+    source: BankListSource | None
+
+
 class BankValidateResponse(TypedDict, total=False):
     """Result of a structural validation.
 
@@ -793,6 +867,8 @@ class BankValidateResponse(TypedDict, total=False):
     display: BankValidateDisplay
     # Countries derived from the input. Empty for `us_ach`.
     countries: BankValidateCountries
+    # None when no number is valid. It never changes `valid`.
+    bank: BankOfAccount | None
     disclaimer: str
 
 

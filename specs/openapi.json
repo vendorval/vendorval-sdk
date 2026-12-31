@@ -1192,11 +1192,11 @@
     },
     "/v1/bank-accounts/validate": {
       "post": {
-        "summary": "Structurally validate vendor bank details",
+        "summary": "Validate vendor bank details and name the bank",
         "tags": [
           "Bank accounts"
         ],
-        "description": "Stateless and free to call. Validates an IBAN (ISO 13616 check digits and per-country length), a BIC (ISO 9362), or a US ABA routing number (weighted checksum and assigned Federal Reserve prefix range), and returns one finding per rule plus masked display forms.\n\nA `valid: true` means the details are well-formed and internally consistent. It does NOT mean the account exists, and it does NOT mean the account belongs to the vendor named. Confirming those requires directory lookup and ownership verification respectively, which are separate and not part of this endpoint.\n\nNothing is stored. The account number, when supplied, is used to produce a masked display form and is never persisted or logged.",
+        "description": "Stateless and free to call. Validates an IBAN (ISO 13616 check digits and per-country length), a BIC (ISO 9362), or a US ABA routing number (weighted checksum and assigned Federal Reserve prefix range), and returns one finding per rule plus masked display forms.\n\n`bank` names the bank of the routing number, the IBAN or the BIC, from public lists: its place, whether it is still open or became part of another bank, and whether it is on the US or EU sanctions list. `bank.status` is `unknown` when no list has the number, which is common and no warning. Show `bank.source.notice` wherever you show the bank.\n\nA `valid: true` means the details are well-formed and internally consistent. It does NOT mean the account exists, and it does NOT mean the account belongs to the vendor named. Confirming those requires ownership verification, which is separate and not part of this endpoint. `valid` says nothing about the bank either: read `bank` for a closed or a sanctioned one.\n\nNothing is stored. The account number, when supplied, is used to produce a masked display form and is never persisted or logged.",
         "requestBody": {
           "required": true,
           "content": {

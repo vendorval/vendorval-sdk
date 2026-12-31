@@ -267,6 +267,76 @@ export interface BankValidateCountries {
   bic?: string;
 }
 
+/** A sanctions list entry that has the bank's BIC or its name. */
+export interface BankSanctionsMatch {
+  list: string;
+  list_name: string;
+  listed_name: string;
+  matched_on: "bic" | "name";
+  programs: string[];
+}
+
+export type BankSanctionsStatus =
+  | "listed"
+  | "same_name"
+  | "not_listed"
+  | "not_checked";
+
+/**
+ * The bank compared with the sanctions lists. `listed` means that a list has
+ * its BIC. `same_name` needs a person to compare the two, because companies
+ * share names.
+ */
+export interface BankSanctions {
+  status: BankSanctionsStatus;
+  /** Safe to show a user. */
+  message: string;
+  matches: BankSanctionsMatch[];
+  checked_at: string | null;
+}
+
+/** The public list that names the bank. */
+export interface BankListSource {
+  code: string;
+  name: string;
+  publisher: string;
+  url: string;
+  /** Show it wherever you show the bank: some publishers require it. */
+  notice: string;
+  list_date: string;
+}
+
+export type BankStatus = "found" | "not_found" | "unknown" | "unavailable";
+export type BankState = "active" | "retiring" | "merged" | "closed";
+
+/**
+ * The bank that a number belongs to, from public lists. It describes the bank,
+ * never the account.
+ */
+export interface BankOfAccount {
+  /**
+   * `not_found` means that the bank code isn't on a complete list of its
+   * country, so it is probably wrong. `unknown` means that no list has it,
+   * which alone is no warning.
+   */
+  status: BankStatus;
+  /** Safe to show a user. */
+  message: string;
+  found_by: "routing_number" | "iban" | "bic" | null;
+  name: string | null;
+  city: string | null;
+  region: string | null;
+  country: string | null;
+  bic: string | null;
+  lei: string | null;
+  state: BankState | null;
+  ended_on: string | null;
+  successor_name: string | null;
+  successor_code: string | null;
+  sanctions: BankSanctions;
+  source: BankListSource | null;
+}
+
 /**
  * Result of a structural validation.
  *
@@ -284,6 +354,8 @@ export interface BankValidateResponse {
   findings: BankValidationFinding[];
   display: BankValidateDisplay;
   countries: BankValidateCountries;
+  /** Null when no number is valid. It never changes `valid`. */
+  bank: BankOfAccount | null;
   disclaimer: string;
 }
 

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ValidationError, Vendorval } from "../src/index.js";
-import type { BankValidateResponse } from "../src/index.js";
+import type { BankOfAccount, BankValidateResponse } from "../src/index.js";
 
 /**
  * Covers the request the SDK sends and the shape it hands back. The API's own
@@ -21,6 +21,7 @@ function okResponse(overrides: Partial<BankValidateResponse> = {}): BankValidate
     findings: [{ field: "iban", valid: true, code: "ok", message: "Well-formed." }],
     display: { iban: "DE89••••••••••••••3000" },
     countries: { iban: "DE" },
+    bank: null,
     disclaimer: DISCLAIMER,
     ...overrides,
   };
@@ -228,6 +229,45 @@ describe("bankAccounts.validate — response", () => {
     expect(res.disclaimer).toBe(DISCLAIMER);
     expect(res.disclaimer).toContain("does not confirm the account exists");
     expect(res.disclaimer).toContain("approval to pay");
+  });
+
+  it("hands back the bank, with the notice that has to be shown", async () => {
+    const bank: BankOfAccount = {
+      status: "found",
+      message: "The bank code in this IBAN belongs to Example Bank in Berlin.",
+      found_by: "iban",
+      name: "Example Bank",
+      city: "Berlin",
+      region: null,
+      country: "DE",
+      bic: "EXAMDEFFXXX",
+      lei: null,
+      state: "active",
+      ended_on: null,
+      successor_name: null,
+      successor_code: null,
+      sanctions: {
+        status: "listed",
+        message: "The BIC EXAMDEFF is on a sanctions list.",
+        matches: [
+          { list: "example", list_name: "Example list", listed_name: "EXAMPLE BANK", matched_on: "bic", programs: ["EX"] },
+        ],
+        checked_at: "2026-12-31T06:00:00.000Z",
+      },
+      source: {
+        code: "example",
+        name: "Example bank codes",
+        publisher: "Example Central Bank",
+        url: "https://example.com",
+        notice: "Source: Example Central Bank",
+        list_date: "2026-12-07",
+      },
+    };
+    stubFetch(okResponse({ bank }));
+    const res = await client().bankAccounts.validate({ scheme: "iban", iban: "DE89370400440532013000" });
+    expect(res.bank).toEqual(bank);
+    // A listed bank doesn't make the number wrong.
+    expect(res.valid).toBe(true);
   });
 
   it("throws when the REQUEST is rejected", async () => {
