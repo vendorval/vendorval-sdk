@@ -5,6 +5,7 @@
 ### Added
 
 - **New check:** `CheckType` adds `sam_responsibility_records`. It takes a `uei` and says whether federal agencies have records in SAM.gov on the company's performance or integrity, such as a contract ended for default (FAR 9.104-6). A record is `inconclusive`, never a `fail`, because a person has to decide how much it counts.
+- **The bank behind a number:** `bankAccounts.validate()` returns `bank`, typed as `BankOfAccount`: the name and place of the bank that a routing number, an IBAN or a BIC belongs to, whether it is still open, and whether it is on the US or EU sanctions lists. It comes from public lists and describes the bank, never the account, so `valid` keeps its meaning. Show `bank.source.notice` wherever you show the bank.
 
 ## 0.13.0
 

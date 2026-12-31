@@ -4,6 +4,10 @@ Validates an IBAN's check digits and country layout, a BIC's structure, a US
 ABA routing number's checksum and Federal Reserve range, and whether an IBAN
 and BIC name the same country.
 
+``bank`` in the response names the bank behind the number from public lists,
+says whether it is still open, and compares it with the US and EU sanctions
+lists. It never changes ``valid``.
+
 Read the boundary carefully, because it matters more here than elsewhere in the
 API. These calls answer "are these details well-formed and internally
 consistent". They do NOT answer "does this account exist" or "does it belong to
