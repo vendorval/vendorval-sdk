@@ -210,6 +210,20 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 120
+                  },
+                  "signup_assistant": {
+                    "type": "string",
+                    "enum": [
+                      "claude",
+                      "chatgpt",
+                      "cursor",
+                      "vscode",
+                      "gemini",
+                      "copilot_studio",
+                      "perplexity",
+                      "grok",
+                      "other"
+                    ]
                   }
                 },
                 "required": [
@@ -1394,7 +1408,7 @@
         "tags": [
           "Verifications"
         ],
-        "description": "A dated report for a federal contractor's file on a supplier (FAR 9.104-4). Each finding has a stable `key`, the question, the rule behind it, a short answer, and `sources` with the public pages where anyone can look the answer up. `result` is `clear` (a government record speaks for the supplier), `self_reported` (only the supplier says so), `needs_decision`, `problem` (a record that counts against it) or `unanswered`. Run these checks first, for all of the report: `sam_registration`, `sam_exclusion`, `sanctions_screening`, `restricted_party_screening`, `covered_lobbyist_screening`, `federal_contract_terminations`, `sam_representations`, `sam_responsibility_records`. The questions of a check that did not run are `unanswered`. `network` has the companies one step away in public records, and where each one is: owners, contractors that reported a subcontract with the supplier, and its own subcontractors. It gives at most 8 of each, and `counts` has them all. A count of null means that nobody has looked, not that there are none. The report never says that a supplier complies with the FAR: that decision is the contractor's. Not metered: the verification was. Answers 409 while the checks are still running.",
+        "description": "A dated report for a federal contractor's file on a supplier (FAR 9.104-4). Each finding has a stable `key`, the question, the rule behind it, a short answer, and `sources` with the public pages where anyone can look the answer up. `result` is `clear` (a government record speaks for the supplier), `self_reported` (only the supplier says so), `needs_decision`, `problem` (a record that counts against it) or `unanswered`. Run these checks first, for all of the report: `sam_registration`, `sam_exclusion`, `sanctions_screening`, `restricted_party_screening`, `covered_lobbyist_screening`, `federal_contract_terminations`, `sam_representations`, `sam_responsibility_records`. The questions of a check that did not run are `unanswered`. `network` has the companies one step away in public records, and where each one is: owners, contractors that reported a subcontract with the supplier, and its own subcontractors. It gives all of them, which is more than a thousand for the largest contractors. A null in `counts` means that nobody has looked, not that there are none. `flags` says why a company needs a look, each with its source. `listed`: a government bars it, or its name is on a government's list, such as the Pentagon's list of Chinese military companies. `review`: a name close to a listed one, ended contracts or integrity records. `compared_lists` has the lists of names. No flags means that we found nothing on a company, not that there is no risk. The report never says that a supplier complies with the FAR: that decision is the contractor's. Not metered: the verification was. Answers 409 while the checks are still running.",
         "parameters": [
           {
             "schema": {
@@ -1621,6 +1635,7 @@
                     "maxLength": 2
                   },
                   "address": {
+                    "description": "With a `line_1`, the address that `usps_address` checks. Without one, it checks the address we have for the vendor.",
                     "type": "object",
                     "properties": {
                       "line_1": {
@@ -2218,7 +2233,7 @@
         "tags": [
           "Suppliers"
         ],
-        "description": "The parent companies of your suppliers, the companies they gave federal subcontracts (`subcontractor`) and those they got one from (`contractor`), from public records. Debarred companies come first, then those linked to the most of your suppliers. Each link says which supplier it is about and what the company is to that supplier, and has its source and date.\n\nWe know a supplier by its UEI (USAspending.gov) and LEI (GLEIF), on your list or in our records. The reports on USAspending.gov are on file for all companies and read again every month, and GLEIF is asked soon after you add a supplier. `suppliers` says how many are done. Subcontracts are those that federal contractors reported for the running fiscal year and the three before it, first tier only. So no link means that we know of none, not that there is none. Links go one step: a subcontractor of a subcontractor is not listed. Free.",
+        "description": "The parent companies of your suppliers, the companies they gave federal subcontracts (`subcontractor`) and those they got one from (`contractor`), from public records. Debarred companies come first, then those linked to the most of your suppliers. Each link says which supplier it is about and what the company is to that supplier, and has its source and date.\n\nWe know a supplier by its UEI (USAspending.gov) and LEI (GLEIF), on your list or in our records. The reports on USAspending.gov are on file for all companies and read again every month, and GLEIF is asked soon after you add a supplier. `suppliers` says how many are done. Subcontracts are those that federal contractors reported for the running fiscal year and the three before it, first tier only. So no link means that we know of none, not that there is none. Links go one step: a subcontractor of a subcontractor is not listed.\n\nWith `picture=true` and a `supplier_id`, `picture` is a drawing of all companies that the filters find, not only those on this page: an SVG as a data URL (`data_url`) with its `width` and `height`, or null when there are none. A company that reports under several IDs is drawn once, so `picture.companies` can be less than `total_count`. With `maps=true`, `maps.us` and `maps.world` are drawings of where the same companies are, each null when none of them is on that map. Free.",
         "parameters": [
           {
             "schema": {
@@ -2273,6 +2288,24 @@
             "name": "q",
             "required": false,
             "description": "Searches the name, ID and city."
+          },
+          {
+            "schema": {
+              "type": "boolean"
+            },
+            "in": "query",
+            "name": "picture",
+            "required": false,
+            "description": "Also draw the companies around the supplier of `supplier_id`, for a page that can show a picture but no graph."
+          },
+          {
+            "schema": {
+              "type": "boolean"
+            },
+            "in": "query",
+            "name": "maps",
+            "required": false,
+            "description": "Also draw where those companies are, on a map of the US and on one of the world. Needs `supplier_id`."
           },
           {
             "schema": {
