@@ -1210,7 +1210,7 @@
         "tags": [
           "Bank accounts"
         ],
-        "description": "Stateless and free to call. Validates an IBAN (ISO 13616 check digits and per-country length), a BIC (ISO 9362), or a US ABA routing number (weighted checksum and assigned Federal Reserve prefix range), and returns one finding per rule plus masked display forms.\n\n`bank` names the bank of the routing number, the IBAN or the BIC, from public lists: its place, whether it is still open or became part of another bank, and whether it is on the US or EU sanctions list. `bank.status` is `unknown` when no list has the number, which is common and no warning. Show `bank.source.notice` wherever you show the bank.\n\nA `valid: true` means the details are well-formed and internally consistent. It does NOT mean the account exists, and it does NOT mean the account belongs to the vendor named. Confirming those requires ownership verification, which is separate and not part of this endpoint. `valid` says nothing about the bank either: read `bank` for a closed or a sanctioned one.\n\nNothing is stored. The account number, when supplied, is used to produce a masked display form and is never persisted or logged.",
+        "description": "Stateless and free to call. Validates an IBAN (ISO 13616 check digits and per-country length), a BIC (ISO 9362), or a US ABA routing number (weighted checksum and assigned Federal Reserve prefix range), and returns one finding per rule plus masked display forms.\n\n`bank` names the bank of the routing number, the IBAN or the BIC, from public lists: its place, whether it is still open or became part of another bank, and whether it is on the US or EU sanctions list. `bank.status` is `unknown` when no list has the number, which is common and no warning. Show `bank.source.notice` wherever you show the bank.\n\nA `valid: true` means the details are well-formed and internally consistent. It does NOT mean the account exists, and it does NOT mean the account belongs to the vendor named. Confirming those requires ownership verification, which is separate and not part of this endpoint. `valid` says nothing about the bank either: read `bank` for a closed or a sanctioned one.\n\nThe payment details are not stored. The account number, when supplied, is used to produce a masked display form and is never persisted or logged. Your list of requests has only that a check was made, and whether it was of an IBAN or a US account.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2158,6 +2158,13 @@
                     "minLength": 1,
                     "maxLength": 100
                   },
+                  "parent_supplier_number": {
+                    "description": "The `supplier_number` of its parent on your list, as your ERP has it. The parent can follow later.",
+                    "nullable": true,
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
                   "address": {
                     "nullable": true,
                     "type": "object",
@@ -2233,7 +2240,7 @@
         "tags": [
           "Suppliers"
         ],
-        "description": "The parent companies of your suppliers, the companies they gave federal subcontracts (`subcontractor`) and those they got one from (`contractor`), from public records. Debarred companies come first, then those linked to the most of your suppliers. Each link says which supplier it is about and what the company is to that supplier, and has its source and date.\n\nWe know a supplier by its UEI (USAspending.gov) and LEI (GLEIF), on your list or in our records. The reports on USAspending.gov are on file for all companies and read again every month, and GLEIF is asked soon after you add a supplier. `suppliers` says how many are done. Subcontracts are those that federal contractors reported for the running fiscal year and the three before it, first tier only. So no link means that we know of none, not that there is none. Links go one step: a subcontractor of a subcontractor is not listed.\n\nWith `picture=true` and a `supplier_id`, `picture` is a drawing of all companies that the filters find, not only those on this page: an SVG as a data URL (`data_url`) with its `width` and `height`, or null when there are none. A company that reports under several IDs is drawn once, so `picture.companies` can be less than `total_count`. With `maps=true`, `maps.us` and `maps.world` are drawings of where the same companies are, each null when none of them is on that map. Free.",
+        "description": "The parent companies of your suppliers, the companies they gave federal subcontracts (`subcontractor`) and those they got one from (`contractor`), from public records. Debarred companies come first, then those linked to the most of your suppliers. Each link says which supplier it is about and what the company is to that supplier, and has its source and date.\n\nWe know a supplier by its UEI (USAspending.gov) and LEI (GLEIF), on your list or in our records. The reports on USAspending.gov are on file for all companies and read again every month, and GLEIF is asked soon after you add a supplier. `suppliers` says how many are done. Subcontracts are those that federal contractors reported for the running fiscal year and the three before it, first tier only. So no link means that we know of none, not that there is none. Links go one step: a subcontractor of a subcontractor is not listed.\n\nWith `picture=true` and a `supplier_id`, `picture` is a drawing of all companies that the filters find, not only those on this page: an SVG as a data URL (`data_url`) with its `width` and `height`, or null when there are none. A company that reports under several IDs is drawn once, so `picture.companies` can be less than `total_count`. With `maps=true`, `maps.us` and `maps.world` are drawings of where the same companies are, each null when none of them is on that map.\n\nWith `group=true` and a `supplier_id`, the answer also has the companies around its parents and children on your list, all the way up and down by `parent_supplier_number`. `group` lists them, and each link says which of them it is about. The drawings show them in boxes of their own, and tell the companies that have to do with one of them from those of the supplier itself. Your list stays yours: nobody else sees the group. Free.",
         "parameters": [
           {
             "schema": {
@@ -2245,6 +2252,15 @@
             "name": "supplier_id",
             "required": false,
             "description": "Only the companies around one supplier (`sup_…`)."
+          },
+          {
+            "schema": {
+              "type": "boolean"
+            },
+            "in": "query",
+            "name": "group",
+            "required": false,
+            "description": "Also the companies around its parents and children on your list (`parent_supplier_number`). Needs `supplier_id`."
           },
           {
             "schema": {
@@ -2594,6 +2610,13 @@
                   },
                   "supplier_number": {
                     "description": "Your own number for this supplier. Unique in your list.",
+                    "nullable": true,
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "parent_supplier_number": {
+                    "description": "The `supplier_number` of its parent on your list, as your ERP has it. The parent can follow later.",
                     "nullable": true,
                     "type": "string",
                     "minLength": 1,
@@ -3887,6 +3910,128 @@
             },
             "in": "query",
             "name": "outcome",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "in": "path",
+            "name": "orgId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/v1/orgs/{orgId}/requests": {
+      "get": {
+        "summary": "List the requests of an organization",
+        "tags": [
+          "Organizations"
+        ],
+        "description": "Every request that the organization sent from the dashboard, the API or an AI assistant, newest first: who sent it, what was asked and what came back. Kept for one year. Of a tax number it has the last four digits, and it never has a bank account number. For signed-in members only: an API key cannot read it.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "dashboard",
+                "api",
+                "assistant",
+                "sandbox"
+              ]
+            },
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "description": "How the request came in."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "lookup",
+                "verify",
+                "far_reports",
+                "vendor_search",
+                "vendor_profiles",
+                "certifications",
+                "monitors",
+                "suppliers",
+                "bank_accounts",
+                "addresses",
+                "bulk_jobs",
+                "vendor_submissions",
+                "api_keys",
+                "team",
+                "audit_log",
+                "billing"
+              ]
+            },
+            "in": "query",
+            "name": "feature",
+            "required": false,
+            "description": "The part of the product that was used."
+          },
+          {
+            "schema": {
+              "default": "false",
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "in": "query",
+            "name": "failed",
+            "required": false,
+            "description": "Only the requests that got an error."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "description": "Part of what was asked, or of the name of the company, person, API key or assistant."
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                }
+              ]
+            },
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "description": "The `at` of the last request already shown, for the next page."
+          },
+          {
+            "schema": {
+              "default": 50,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            },
+            "in": "query",
+            "name": "limit",
             "required": false
           },
           {
